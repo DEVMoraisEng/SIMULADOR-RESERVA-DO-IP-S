@@ -347,7 +347,10 @@
     document.getElementById('popVal').textContent=brl(u.valorVenda);
     document.getElementById('popAval').textContent=brl(u.avaliacao);
     var l=linhaDe(u), pf=document.getElementById('popFin');
-    pf.style.display=l?'block':'none'; if(l) pf.querySelector('b').textContent=brl(l.fin);
+    pf.style.display=(l && e!=='VENDIDA')?'block':'none'; if(l) pf.querySelector('b').textContent=brl(l.fin);
+    /* 01/12/2026 (pedido do dono): casa VENDIDA não mostra valor de venda, avaliação nem financiamento */
+    document.getElementById('popVal').parentNode.style.display = e==='VENDIDA' ? 'none' : '';
+    document.getElementById('popAval').parentNode.style.display = e==='VENDIDA' ? 'none' : '';
     var img=document.getElementById('popImg');
     var base='assets/plantas/'+(u.decorado?'decorado':('tipo-'+String(u.tipo).trim()));
     var fontes=[base+'-480.jpg?v='+PLANTAS_VERSAO, base+'.jpg?v='+PLANTAS_VERSAO, u.planta||''].filter(Boolean), i=0;

@@ -519,6 +519,10 @@
     var band=pop.querySelector('.band');
     var est=estadoUn(u);
     band.classList.toggle('vend', est==='VENDIDA');
+    /* 01/12/2026 (pedido do dono): casa VENDIDA não mostra mais valor de venda e avaliação
+       atrás da faixa — fica só a faixa VENDIDA com a planta. */
+    document.getElementById('popVal').parentNode.style.display = est==='VENDIDA' ? 'none' : '';
+    document.getElementById('popAval').parentNode.style.display = est==='VENDIDA' ? 'none' : '';
     band.classList.toggle('res',  est==='RESERVADA');
     /* Ligada aqui no JS, sem depender da regra de CSS que exigia a classe
        .indisponivel. Reservada e vendida não entram nessa classe (elas ainda

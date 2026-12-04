@@ -64,15 +64,35 @@ def test_disparos_cobrem_push_manual_e_workflows_que_fazem_push():
         assert f'"{nome}"' in w, nome
     if workflows_que_fazem_push():
         assert "workflow_run:" in w and "types: [completed]" in w
-        assert "conclusion == 'success'" in w
+        # falha do GitHub Pages (que será desligado na virada) não pode travar a Cloudflare: só cancelado/pulado não roda
+        assert "conclusion != 'cancelled'" in w and "conclusion != 'skipped'" in w
+        assert "conclusion == 'success'" not in w
+
+
+def test_sem_segredos_da_cloudflare_pula_com_aviso_e_fica_verde():
+    w = passos()
+    assert "id: cf" in w and "ativo=true" in w and "::warning::" in w
+    assert w.count("steps.cf.outputs.ativo == 'true'") >= 2
+    assert not re.search(r"(?m)^\s+if:.*secrets\.", w)               # secrets não entram em 'if'
+
+
+def test_publicar_so_depois_da_montagem_passar():
+    w = passos()
+    i = w.index("id: montar") if MODO == "arquivo-proprio" else w.index("id: mi")
+    assert "steps.montar.outcome == 'success'" in w or "steps.mi.outcome == 'success'" in w
+    assert w.index("wrangler@4.171.0 deploy") > i
+    if MODO == "no-workflow":
+        # montagem/deploy não derrubam o GitHub Pages, mas a rodada termina vermelha se a nuvem falhou
+        assert "continue-on-error: true" in w and "outcome == 'failure'" in w
+        assert w.index("rm -rf nuvem") < w.index("actions/configure-pages")
 
 
 def test_montagem_real_nao_leva_codigo_de_servidor():
     with tempfile.TemporaryDirectory() as saida:
-        r = subprocess.run([sys.executable, str(RAIZ / "nuvem/montar_site.py"), "interno", str(RAIZ), NOME, saida],
+        r = subprocess.run([sys.executable, str(RAIZ / "nuvem/montar_site.py"), "interno", str(RAIZ), NOME, saida + "/site"],
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
-        site = Path(saida) / NOME
+        site = Path(saida) / "site" / NOME
         assert (site / "index.html").is_file()
         nomes = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
         assert not [n for n in nomes if n.endswith((".py", ".gs", ".md", ".yml")) or n.startswith(("nuvem/", "tests/", ".github/"))]

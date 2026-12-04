@@ -1,0 +1,3 @@
+{ "name": "interno-simulador-reserva-do-ip-s", "main": "src/index.js", "compatibility_date": "2026-11-01", "workers_dev": false, "preview_urls": false,
+  "routes": [ { "pattern": "portal.moraisengenhariaeconstrucao.com/SIMULADOR-RESERVA-DO-IP-S*", "zone_name": "moraisengenhariaeconstrucao.com" } ],
+  "assets": { "directory": "./site", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" } }

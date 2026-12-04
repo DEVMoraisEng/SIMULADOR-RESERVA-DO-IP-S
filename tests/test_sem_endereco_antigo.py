@@ -7,7 +7,9 @@ caminho certo é `/SITE/...` (mesmo host) ou `https://mapas.<DOMINIO>/...` (clie
 import re
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
+AQUI = Path(__file__).resolve().parent
+# nos repositórios o teste mora em tests/ e varre o repositório; dentro do kit-nuvem varre só o próprio kit
+RAIZ = AQUI.parent if AQUI.name in ("tests", "testes") else AQUI
 ANTIGO = re.compile(r"devmoraiseng\.github\.io", re.I)
 EXT_TEXTO = {".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".svg", ".txt", ".csv"}
 FORA = {".git", ".github", ".claude", "tests", "testes", "servidor", "supabase", "apps-script", "mc_evidencias",

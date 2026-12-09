@@ -150,10 +150,10 @@
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
     "decorado": false,
-    "disponivel": true,
-    "reservado": false,
+    "disponivel": false,
+    "reservado": true,
     "vendido": false,
-    "vendidaCru": "NAO"
+    "vendidaCru": "RESERVADA"
   },
   {
     "unidade": "13",
@@ -437,9 +437,9 @@
     "informacoes": "",
     "decorado": false,
     "disponivel": false,
-    "reservado": true,
-    "vendido": false,
-    "vendidaCru": "RESERVADA"
+    "reservado": false,
+    "vendido": true,
+    "vendidaCru": "SIM"
   },
   {
     "unidade": "35",
@@ -553,10 +553,10 @@
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
     "decorado": false,
-    "disponivel": true,
-    "reservado": false,
+    "disponivel": false,
+    "reservado": true,
     "vendido": false,
-    "vendidaCru": "NAO"
+    "vendidaCru": "RESERVADA"
   },
   {
     "unidade": "44",
@@ -579,10 +579,10 @@
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
     "decorado": false,
-    "disponivel": false,
-    "reservado": true,
+    "disponivel": true,
+    "reservado": false,
     "vendido": false,
-    "vendidaCru": "RESERVADA"
+    "vendidaCru": "NAO"
   },
   {
     "unidade": "46",

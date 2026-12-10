@@ -1,0 +1,61 @@
+name: Publicar na Cloudflare (interno)
+
+# Publica o site no endereço interno (portal.moraisengenhariaeconstrucao.com/SIMULADOR-RESERVA-DO-IP-S/), atrás do Cloudflare Access.
+# Convive com o GitHub Pages até a virada. Sem os segredos da Cloudflare a publicação é PULADA com aviso (rodada verde).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # git push feito pelo robô do GitHub (GITHUB_TOKEN) NÃO dispara 'on: push': sem este bloco o site pararia de atualizar.
+  workflow_run:
+    workflows: ["Atualizar unidades (Notion -> unidades.json)"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# um deploy de cada vez; o seguinte já pega o commit mais novo
+concurrency:
+  group: cloudflare-SIMULADOR-RESERVA-DO-IP-S
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped')
+    runs-on: ubuntu-slim            # só Python e publicação; se faltar ferramenta, voltar este job para ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main                    # em workflow_run, pega o commit que o robô acabou de enviar
+      - name: Conferir segredos da Cloudflare
+        id: cf
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ativo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Segredos da Cloudflare ainda não existem neste repositório: publicação na nuvem PULADA."
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.cf.outputs.ativo == 'true'
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.ativo == 'true'
+        with:
+          node-version: "22"
+      # a pasta final só existe se a montagem e as conferências passaram; se falhar, o passo fica vermelho
+      - name: Montar a pasta do site
+        id: montar
+        if: steps.cf.outputs.ativo == 'true'
+        run: python nuvem/montar_site.py interno . SIMULADOR-RESERVA-DO-IP-S nuvem/site
+      - name: Publicar na Cloudflare
+        if: steps.cf.outputs.ativo == 'true' && steps.montar.outcome == 'success'
+        run: npx --yes wrangler@4.171.0 deploy -c nuvem/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

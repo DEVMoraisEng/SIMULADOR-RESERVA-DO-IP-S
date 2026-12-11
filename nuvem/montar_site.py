@@ -25,14 +25,15 @@ PUBLICO_PORTAL = ("servicos.html", "demandas.html", "natal.js", "manifest.json",
 # Lista fechada do simulador da Reserva dos Ipês (11/12/2026, reserva-dos-ipes.md §4.1): só o que corretor e cliente
 # abrem. Fora de propósito: mapa.html e offline.html (equipe), simulacoes.html e obras.html (cópias quebradas do
 # portal), assets/plantas/sem-cotas/ e fontes.json (material de trabalho), o .docx do timbrado e os fetch_*.py.
-# Tela ou arquivo novo do simulador NUNCA fica público sem alguém acrescentar aqui.
+# Tela ou arquivo novo do simulador NUNCA fica público sem alguém acrescentar aqui. reserva-api.js (leva as telas à
+# API nova, com volta ao Apps Script) só existe no simulador depois do PR #21 de lá: juntar aquele ANTES deste.
 _PLANTAS = tuple(f"assets/plantas/{b}{t}.jpg" for b in ("decorado", "tipo-1", "tipo-2", "tipo-3", "tipo-4", "tipo-5")
                  for t in ("", "-480", "-1400"))
 PUBLICO_SIMULADOR = (
     "index.html", "tabela.html", "simulador.html", "enviado.html", "proposta.html", "completar.html",
     "completar-venda.html", "visualizar.html",
     "fluxo-calc.js", "fluxo-bloco.js", "diluir-ui.js", "regras-tela.js", "seletor-mapa.js", "planilha-fluxo.js",
-    "polling.js", "base-offline.js",
+    "polling.js", "base-offline.js", "reserva-api.js",
     "unidades.json", "base/base_offline.csv",
     "assets/CONDOMINIO_VENDAS.svg", "assets/mapa-fundo.jpg", "assets/logo-ipes.jpg", "assets/logo-ipes-arvore.jpg",
     "assets/logo-morais.png",

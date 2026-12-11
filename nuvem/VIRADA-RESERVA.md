@@ -4,7 +4,7 @@ Tudo aqui está pronto e **desligado**. Ordem da virada (cada passo volta em 1 m
 
 | # | Passo | Chave | Ligar | Voltar |
 |---|---|---|---|---|
-| 1 | Publicar o público com a lista fechada (`PUBLICO_SIMULADOR`, 41 arquivos, PORTAL-MORAIS `nuvem/montar_site.py`) | variável `PUBLICAR_MAPAS` do PORTAL-MORAIS | `gh variable set PUBLICAR_MAPAS --body sim -R DEVMoraisEng/PORTAL-MORAIS` e rodar o `pages.yml` | `gh variable delete PUBLICAR_MAPAS ...` |
+| 1 | Publicar o público com a lista fechada (`PUBLICO_SIMULADOR`, 42 arquivos, PORTAL-MORAIS `nuvem/montar_site.py`) | variável `PUBLICAR_MAPAS` do PORTAL-MORAIS | `gh variable set PUBLICAR_MAPAS --body sim -R DEVMoraisEng/PORTAL-MORAIS` e rodar o `pages.yml` | `gh variable delete PUBLICAR_MAPAS ...` |
 | 2 | Conferir no `mapas.` as 8 telas com o Apps Script de hoje (nada muda no servidor) | — | — | — |
 | 3 | Trocar os links do Pages no Apps Script (tabela abaixo) — **só a sessão do PC do Gustavo**, que é dona do Apps Script | nova versão publicada do SR e da PL | publicar a versão | republicar a versão anterior |
 | 4 | Endereço antigo leva ao `mapas.` | `virada.json` (raiz deste repositório) | commit com `"ligado": true` | reverter o commit |
@@ -37,3 +37,26 @@ O SIMULADOR-TESTE fica como está (ambiente de teste).
 - O Pages continua publicando o redirecionamento enquanto os tokens antigos valem (30 dias o de proposta).
   Repositório privado só mantém o Pages em plano pago da organização: confirmar antes.
 - O `publicar_base.py` do worker do SIOP continua funcionando (tem token).
+
+## Telas chamando a API nova (`reserva-api.js`)
+
+As 8 telas públicas carregam `reserva-api.js` no `<head>`, antes de qualquer script da página. Ele embrulha o
+`fetch`: só no endereço novo (`*.moraisengenhariaeconstrucao.com`), um pedido ao Apps Script de uma ação portada
+(`unidades`, `servico`, `status`, `propostaPorEnvio`, `criar`, `criarProposta`, `anexarProposta`,
+`finalizarProposta`, `lerDocumento`) vai antes para `/api/publico/reserva/<ação>`. A chave é a do banco
+(`portal_api.reserva_chave`, ligada pelo comando de virada do PORTAL-API):
+
+- chave em 'antigo' (ou banco sem a migration): a API responde `USAR_ANTIGO` e o MESMO pedido segue para o Apps
+  Script; a tela lembra por 5 minutos e vai direto;
+- 404 (ex.: `status` de uma simulação antiga, com id do Notion): segue para o Apps Script;
+- erro de rede: GET segue para o Apps Script; POST **não** (o novo pode ter gravado), a tela mostra o erro e usa a
+  recuperação dela (`propostaPorEnvio`), como hoje;
+- ações com token (`completar*`, `vendaCompletar`, `anexarVenda`, `propostaVer`, `propostaArquivo`) continuam no
+  Apps Script.
+
+No GitHub Pages e em qualquer outro host o arquivo não faz nada.
+
+**Turnstile:** quando o segredo `TURNSTILE_SECRET` for criado no Worker (lista em PORTAL-API
+`virada/segredos-reserva.md`), pôr no mesmo momento `<meta name="reserva-turnstile" content="SITE_KEY">` no `<head>`
+de `simulador.html`, `proposta.html` e `completar.html` (as que gravam pelas ações portadas). Sem a meta, nada é
+carregado da Cloudflare.

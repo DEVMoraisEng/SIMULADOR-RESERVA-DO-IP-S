@@ -1046,6 +1046,10 @@
   var FPC_BASE_MEIO = FPC_BALOES_BASE + FPC_M1A12 + FPC_M13A24;
   var FPC_BASE_CHEIA = FPC_SINAIS_BASE + FPC_BASE_MEIO + 24 * FPC_POS_UNIT;   // 60.200
   var FPC_POS_PARCELAS = {24: 0, 36: 12, 48: 24};
+  /* r98 (10/12/26, dono) — pós-chaves proporcional ao preço: R$ 788,33/mês na unidade de R$ 305.000 e, nas demais,
+     na proporção do preço. O que o pós-chaves sobe sai das parcelas pré-chaves; sinal e balões não mudam. Em 48x a
+     1ª parte fica R$ 121,10 abaixo da conta anterior e a 2ª parte recebe a diferença. */
+  var FPC_POS_REF_PRECO = 305000, FPC_RED_1A_48 = 121.10;
   /* r97f (31/10/26, dono): 1ª parcela pré-chaves em novembro ou dezembro. Quem fecha até novembro/2026 escolhe
      nov ou dez/2026; depois disso, o mês da proposta ou o seguinte. As pré-chaves e os balões terminam SEMPRE até
      30/11/2028 (última parcela em out/2028, balão da entrega em nov/2028). */
@@ -1105,6 +1109,15 @@
     if(R <= baseResto + 0.01){ g = baseResto ? R / baseResto : 0; tpos = basePos * g; }
     else { g = baseMeio ? (R - basePos) / baseMeio : 0; tpos = basePos; }
     var t12 = bM1 * g, t1324 = bM13 * g;
+    /* r98 — pós-chaves proporcional ao preço; o aumento sai das parcelas pré-chaves (1ª e 2ª parte na proporção de antes) */
+    var t12Antes = t12, aumentoPos = 0, precoN = Number(o.preco) || 0;
+    if(nPos && tpos > 0.005 && precoN > 0){
+      var preAntes = t12 + t1324;
+      aumentoPos = Math.min(tpos * precoN / FPC_POS_REF_PRECO - tpos, preAntes);
+      tpos += aumentoPos;
+      var preDepois = preAntes - aumentoPos, fatia1 = preAntes ? t12 / preAntes : 0;
+      t12 = preDepois * fatia1; t1324 = preDepois - t12;
+    }
     var fatorBaloes = R > 0.005 ? g : 0;
     /* r97f (31/10/26, dono): o mês da 1ª parcela pré-chaves é escolhido (o.primeira = {ano, mes}: nov ou dez/2026);
        sem escolha, vale o mês da proposta, como antes. A última pré-chaves é SEMPRE out/2028 e o balão da entrega
@@ -1112,6 +1125,11 @@
     var ini = fpcPrimeira(o);
     var meses = (ini.ano - 2026) * 12 + (ini.mes - 11);
     var n1 = Math.max(1, Math.min(12, 12 - Math.max(0, meses)));
+    /* r98 — 48x: 1ª parte = a parcela de antes − R$ 121,10; a 2ª parte fica com o resto das pré-chaves */
+    if(nPos === 24 && FPC_RED_1A_48 > 0 && t12Antes > 0.005){
+      var preTot = t12 + t1324, p1Nova = Math.max(0, t12Antes / n1 - FPC_RED_1A_48);
+      t12 = Math.min(preTot, p1Nova * n1); t1324 = preTot - t12;
+    }
     var erroPrazo = meses > 11 ? 'A 1ª parcela não pode passar de outubro/2027: as pré-chaves e os balões terminam até 30/11/2028' : '';
 
     var fl = [];
@@ -1146,7 +1164,7 @@
     var dil = fpcDiluir(fl, o.diluir);
     var cobertos = fpcR2(Math.min(inf, S));
     return {total: T, entradaCliente: fpcR2(B0), fluxo: fl, n1: n1, nPos: nPos, nSinal: nS,
-            primeira: ini, nPre: n1 + 12, erroPrazo: erroPrazo,
+            primeira: ini, nPre: n1 + 12, erroPrazo: erroPrazo, aumentoPos: fpcR2(aumentoPos),
             devolucao: fpcR2(devolucao), totalCalculado: B0 - Math.max(0, inf - S), excedente: fpcR2(Math.max(0, inf - S)),
             sinaisTotal: S, sinalMinimo: Smin, sinaisCobertos: cobertos, faltaSinais: fpcR2(Math.max(0, S - cobertos)),
             fluxoOriginal: fluxoOriginal, diluicao: dil};

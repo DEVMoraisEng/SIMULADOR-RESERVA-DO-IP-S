@@ -60,10 +60,12 @@
     if (!k) return Promise.resolve("");
     return carregarTurnstile().then(function(ts){
       return new Promise(function(ok){
+        var feito = false;
         var caixa = document.createElement("div");
         caixa.style.cssText = "position:fixed;bottom:8px;right:8px;z-index:99999;max-width:calc(100vw - 16px)";
         document.body.appendChild(caixa);
-        var fim = function(t){ try{ ts.remove(id); }catch(e){} caixa.remove(); ok(t || ""); };
+        var fim = function(t){ if (feito) return; feito = true; try{ ts.remove(id); }catch(e){} caixa.remove(); ok(t || ""); };
+        setTimeout(function(){ fim(""); }, 20000);   // nunca prende a tela: sem token em 20 s, segue sem ele
         var id = ts.render(caixa, { sitekey: k, appearance: "interaction-only", callback: fim,
                                     "error-callback": function(){ fim(""); }, "expired-callback": function(){ fim(""); } });
       });

@@ -56,7 +56,7 @@ As 8 telas públicas carregam `reserva-api.js` no `<head>`, antes de qualquer sc
 
 No GitHub Pages e em qualquer outro host o arquivo não faz nada.
 
-**Turnstile:** quando o segredo `TURNSTILE_SECRET` for criado no Worker (lista em PORTAL-API
+**Turnstile (site key já nas 4 telas, 11/12):** widget "reserva", domínio moraisengenhariaeconstrucao.com, modo Gerenciado; a meta está em `simulador.html`, `proposta.html`, `completar.html` e `completar-venda.html`. Só age no endereço novo. A Secret key fica com o Gustavo e entra no Worker (`TURNSTILE_SECRET`) na troca; até lá o Worker ignora o token. Sem token em 20 s, a tela segue sem ele. Texto antigo: quando o segredo `TURNSTILE_SECRET` for criado no Worker (lista em PORTAL-API
 `virada/segredos-reserva.md`), pôr no mesmo momento `<meta name="reserva-turnstile" content="SITE_KEY">` no `<head>`
 de `simulador.html`, `proposta.html`, `completar.html` e `completar-venda.html` (as que usam criar, criarProposta ou lerDocumento). Sem a meta, nada é
 carregado da Cloudflare.

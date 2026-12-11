@@ -154,6 +154,19 @@
   /* ---------------- aviso ---------------- */
   var AVISO_ID = "virada-aviso";
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  /* Largura presa à TELA (visual viewport), não à página: se a tela de baixo estica no celular
+     (tabela larga, cabeçalho), o position:fixed acompanharia a largura esticada e o aviso sairia
+     da tela. Aqui ele fica com a largura visível (até 640 px), centrado no que a pessoa vê. */
+  function encaixar(e){
+    try{
+      var vv = window.visualViewport, w = vv ? vv.width : (document.documentElement.clientWidth || window.innerWidth);
+      var x = vv ? vv.offsetLeft : 0, y = vv ? vv.offsetTop : 0, h = vv ? vv.height : window.innerHeight;
+      var larg = Math.max(0, Math.min(640, w - 16));
+      e.style.left = Math.round(x + (w - larg) / 2) + "px"; e.style.right = "auto";
+      e.style.width = Math.round(larg) + "px"; e.style.maxWidth = Math.round(larg) + "px";
+      e.style.top = Math.round(y + 8) + "px"; e.style.maxHeight = Math.round(h * 0.8) + "px";
+    }catch(err){}
+  }
   function aviso(lista, destino){
     var e = document.getElementById(AVISO_ID);
     if(!e){
@@ -162,6 +175,9 @@
         "max-height:80vh;overflow:auto;background:#FFF4D6;color:#3B2A00;border:2px solid #C98A00;border-radius:10px;padding:12px 14px;" +
         "font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";
       (document.body || document.documentElement).appendChild(e);
+      encaixar(e);
+      if(window.visualViewport){ visualViewport.addEventListener("resize", function(){ encaixar(e); }); visualViewport.addEventListener("scroll", function(){ encaixar(e); }); }
+      else window.addEventListener("resize", function(){ encaixar(e); });
     }
     var bt = "display:inline-block;min-height:44px;padding:10px 14px;margin:8px 8px 0 0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;box-sizing:border-box;";
     if(lista.length){

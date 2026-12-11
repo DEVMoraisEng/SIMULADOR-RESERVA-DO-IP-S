@@ -22,7 +22,7 @@ sync_api = pytest.importorskip("playwright.sync_api")
 RAIZ = Path(__file__).resolve().parent.parent
 NOME = "SIMULADOR-RESERVA-DO-IP-S"
 PAGINA = "index.html"
-INIT = ""                                  # simulador público: sem sessão
+INIT = "localStorage.setItem('ultimaSimulacao', 'x');"   # simulador público: sem sessão; algo guardado (não é fila)
 FILA = ("morais_fila", "[{\"payload\":{\"action\":\"x\"}}]")          # fila deste site com 1 item não enviado
 FORA = {"mapa.html", "offline.html", "simulacoes.html", "obras.html"}   # fora do mapas. (lista fechada): sem o script
 ANTIGO = "https://devmoraiseng.github.io"
@@ -39,7 +39,7 @@ OUTRAS = [
 
 class Mundo:
     def __init__(self, contexto):
-        self.chave = {"ligado": True}          # None = virada.json ausente (404); str = corpo cru
+        self.chave = {"ligado": True, "destino": NOVO}   # None = virada.json ausente (404); str = corpo cru
         self.pedidos = []
         contexto.route("**/*", self.atender)
 

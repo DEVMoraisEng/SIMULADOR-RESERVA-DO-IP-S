@@ -22,6 +22,22 @@ TETO = 25 * 1024 * 1024          # limite da Cloudflare por arquivo
 # Lista fechada: arquivo novo do portal NUNCA fica público sem alguém acrescentar aqui.
 PUBLICO_PORTAL = ("servicos.html", "demandas.html", "natal.js", "manifest.json", "img/logo.png", "img/logo-192.png",
                   "img/logo-512.png", "dist/mapa_vendas.json")
+# Lista fechada do simulador da Reserva dos Ipês (11/12/2026, reserva-dos-ipes.md §4.1): só o que corretor e cliente
+# abrem. Fora de propósito: mapa.html e offline.html (equipe), simulacoes.html e obras.html (cópias quebradas do
+# portal), assets/plantas/sem-cotas/ e fontes.json (material de trabalho), o .docx do timbrado e os fetch_*.py.
+# Tela ou arquivo novo do simulador NUNCA fica público sem alguém acrescentar aqui.
+_PLANTAS = tuple(f"assets/plantas/{b}{t}.jpg" for b in ("decorado", "tipo-1", "tipo-2", "tipo-3", "tipo-4", "tipo-5")
+                 for t in ("", "-480", "-1400"))
+PUBLICO_SIMULADOR = (
+    "index.html", "tabela.html", "simulador.html", "enviado.html", "proposta.html", "completar.html",
+    "completar-venda.html", "visualizar.html",
+    "fluxo-calc.js", "fluxo-bloco.js", "diluir-ui.js", "regras-tela.js", "seletor-mapa.js", "planilha-fluxo.js",
+    "polling.js", "base-offline.js",
+    "unidades.json", "base/base_offline.csv",
+    "assets/CONDOMINIO_VENDAS.svg", "assets/mapa-fundo.jpg", "assets/logo-ipes.jpg", "assets/logo-ipes-arvore.jpg",
+    "assets/logo-morais.png",
+) + _PLANTAS
+LISTAS_PUBLICAS = {"SIMULADOR-RESERVA-DO-IP-S": PUBLICO_SIMULADOR}
 # Comparação sem acento, sem caixa e sem pontuação ("COMISSÃO", "E-MAIL", "chave_pix" casam). Campo proibido só conta
 # se vier PREENCHIDO. Exceção legítima se marca por arquivo e campo em EXCECOES, nunca afrouxando esta lista.
 PROIBIDO_PUBLICO = ("cliente", "comprador", "proprietario", "corretor", "comissao", "cpf", "cnpj", "telefone", "celular",
@@ -173,7 +189,7 @@ def montar_publico(portal, vendas, simulador, saida, minimos=None):
     try:
         n = montar(portal, "PORTAL-MORAIS", tmp, so=PUBLICO_PORTAL)
         for nome, origem in (("SITE-DE-VENDAS", vendas), ("SIMULADOR-RESERVA-DO-IP-S", simulador)):
-            q = montar(origem, nome, tmp)
+            q = montar(origem, nome, tmp, so=LISTAS_PUBLICAS.get(nome))
             if q < minimos.get(nome, 0):
                 raise SystemExit(f"{nome}: {q} arquivos, abaixo do mínimo de {minimos[nome]} (download incompleto?)")
             n += q

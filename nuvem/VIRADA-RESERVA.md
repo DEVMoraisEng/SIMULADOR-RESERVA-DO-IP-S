@@ -58,5 +58,5 @@ No GitHub Pages e em qualquer outro host o arquivo não faz nada.
 
 **Turnstile:** quando o segredo `TURNSTILE_SECRET` for criado no Worker (lista em PORTAL-API
 `virada/segredos-reserva.md`), pôr no mesmo momento `<meta name="reserva-turnstile" content="SITE_KEY">` no `<head>`
-de `simulador.html`, `proposta.html` e `completar.html` (as que gravam pelas ações portadas). Sem a meta, nada é
+de `simulador.html`, `proposta.html`, `completar.html` e `completar-venda.html` (as que usam criar, criarProposta ou lerDocumento). Sem a meta, nada é
 carregado da Cloudflare.

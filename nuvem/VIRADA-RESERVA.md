@@ -60,3 +60,10 @@ No GitHub Pages e em qualquer outro host o arquivo não faz nada.
 `virada/segredos-reserva.md`), pôr no mesmo momento `<meta name="reserva-turnstile" content="SITE_KEY">` no `<head>`
 de `simulador.html`, `proposta.html`, `completar.html` e `completar-venda.html` (as que usam criar, criarProposta ou lerDocumento). Sem a meta, nada é
 carregado da Cloudflare.
+
+**Grupos de chave:** `unidades` sozinha; `simulacoes` junta criar, criarProposta, anexar, finalizar, status,
+propostaPorEnvio, servico e a fila do worker do SIOP (o banco recusa o grupo pela metade); `lerDocumento` sozinha.
+
+**Risco aberto (lerDocumento):** com a chave no novo, as telas passam pelo Worker (Turnstile, limite por IP, teto do
+dia), mas o `/exec` do SR continua aceitando `lerDocumento` direto, sem trava. Fecha quando a sessão local puser no
+SR a conferência de um segredo enviado pelo Worker. Até lá a trava vale só para quem usa as telas.

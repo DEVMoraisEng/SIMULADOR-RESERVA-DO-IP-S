@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="redirecionar-novo.js" async></script>
+<script src="reserva-api.js"></script>
+<meta name="reserva-turnstile" content="0x4AAAAAAGrhgfX7_Xr_SyLf">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proposta de Compra – Reserva do Ipês</title>
@@ -3648,7 +3651,7 @@
       mostrar('processando','<b>Proposta '+esc_(r.proposta)+' criada.</b><br>Enviando documentos '+
         (i+1)+' de '+ordem.length+': '+esc_(rot)+'… <b>não feche a página.</b>');
       var tentar=function(n){
-        return apiPost({acao:'anexarProposta', pageId:r.id, anexos:lote})
+        return apiPost({acao:'anexarProposta', pageId:r.id, idEnvio:ID_ENVIO, anexos:lote})
           .then(function(x){
             if(x && x.ok){ ok+=(x.anexosNotion&&x.anexosNotion.ok)||0;
                            (x.anexosNotion&&x.anexosNotion.falhas||[]).forEach(function(f){ falhas.push(f); }); }
@@ -3660,7 +3663,7 @@
     }
     function finalizar(){
       mostrar('processando','<b>Documentos enviados.</b> Finalizando e disparando o e-mail…');
-      apiPost({acao:'finalizarProposta', pageId:r.id})
+      apiPost({acao:'finalizarProposta', pageId:r.id, idEnvio:ID_ENVIO})
         .then(function(x){ r.emailOk = !(x && x.ok===false && !x.simulando); if(x && x.simulando) r.simulando=true; })
         .catch(function(){ /* o e-mail pode ter saído mesmo assim */ })
         .then(function(){

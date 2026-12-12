@@ -1,0 +1,5 @@
+{
+  "ligado": false,
+  "destino": "https://mapas.moraisengenhariaeconstrucao.com",
+  "leia": "Virada do endereço do simulador. true = o endereço antigo (*.github.io/SIMULADOR-RESERVA-DO-IP-S/) leva ao público novo (mapas.) com o mesmo caminho, query e hash (os links de token dos e-mails continuam valendo). Ligar só DEPOIS do mapas. publicado com a lista fechada. Voltar = reverter o commit. Arquivo ausente ou inválido = desligado."
+}

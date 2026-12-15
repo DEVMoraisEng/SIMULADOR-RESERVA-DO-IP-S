@@ -20,14 +20,26 @@
  *
  * TURNSTILE: se a página tiver <meta name="reserva-turnstile" content="SITEKEY">,
  * criar, criarProposta e lerDocumento levam o token. Sem a meta, nada é carregado.
+ *
+ * 15/12/2026 (thread "Passar o simulador dos corretores para o portal"): a API passa a
+ * rodar o MESMO código do SR (Worker + AWS) para TODAS as ações das telas, inclusive os
+ * links de completar proposta/venda e de ver a proposta. A query e o corpo vão iguais.
+ *   - ANEXOS: cada arquivo em base64 sobe antes direto ao Storage (upload) e o pedido leva
+ *     {storage: ref} no lugar do base64. Se o upload estiver desligado, vai tudo ao SR.
+ *   - propostaArquivo: a API devolve os bytes do documento e aqui vira o mesmo JSON
+ *     {ok, nome, grupo, tipo, base64} que o SR devolve.
+ *   - TESTE: com localStorage "reservaTeste" = "1", os pedidos levam x-reserva-teste: 1
+ *     (chave em 'teste' no banco: só quem marcou usa o caminho novo).
  * ------------------------------------------------------------------------- */
 (function(){
   "use strict";
   if (window.ReservaApi) return;
   var SR = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/;
   var BASE = "/api/publico/reserva/";
-  var GETS = { unidades: 1, servico: 1, status: 1, propostaPorEnvio: 1 };
-  var POSTS = { criar: 1, criarProposta: 1, anexarProposta: 1, finalizarProposta: 1, lerDocumento: 1 };
+  var GETS = { unidades: 1, servico: 1, status: 1, propostaPorEnvio: 1, propostaVer: 1, propostaArquivo: 1,
+              propostaCompletar: 1, vendaCompletar: 1 };
+  var POSTS = { criar: 1, criarProposta: 1, anexarProposta: 1, finalizarProposta: 1, lerDocumento: 1,
+               completarProposta: 1, completarVenda: 1, anexarVenda: 1 };
   var COM_TURNSTILE = { criar: 1, criarProposta: 1, lerDocumento: 1 };
   var MEMORIA_MS = 5 * 60 * 1000;
   var fetchOriginal = window.fetch.bind(window);
@@ -80,10 +92,9 @@
     if (metodo === "GET") {
       var q = new URL(url).searchParams, acao = q.get("acao") || "";
       if (!GETS[acao]) return null;
-      var p = new URLSearchParams();
-      if (acao === "status") p.set("id", q.get("id") || "");
-      if (acao === "propostaPorEnvio") p.set("idEnvio", q.get("idEnvio") || q.get("id") || "");
-      return { acao: acao, metodo: "GET", url: BASE + acao + (p.toString() ? "?" + p : "") };
+      // a query vai inteira, como ao SR (p, t, i, id, diag, planta...)
+      if (acao === "propostaArquivo") return { acao: acao, metodo: "GET", url: BASE + "arquivoBruto?" + q.toString(), bruto: true };
+      return { acao: acao, metodo: "GET", url: BASE + acao + "?" + q.toString() };
     }
     if (metodo === "POST" && init && typeof init.body === "string") {
       var corpo;
@@ -103,13 +114,81 @@
     }).catch(function(){ return null; });
   }
 
+  function emTeste(){ try{ return localStorage.getItem("reservaTeste") === "1"; }catch(e){ return false; } }
+  function cabecalhos(extra){
+    var h = Object.assign({}, extra || {});
+    if (emTeste()) h["x-reserva-teste"] = "1";
+    return h;
+  }
+
+  /* ---------- anexos pelo Storage ---------- */
+  var LERDOC_DIRETO = 3500000;   // lerDocumento: imagem maior que isso (base64) também vai pelo Storage
+  function listasDeAnexos(corpo){
+    var l = [];
+    if (corpo && Array.isArray(corpo.anexos)) l.push(corpo.anexos);
+    if (corpo && corpo.dados && Array.isArray(corpo.dados.anexos)) l.push(corpo.dados.anexos);
+    if (corpo && corpo.acao === "lerDocumento" && corpo.arquivo && String(corpo.arquivo.base64 || "").length > LERDOC_DIRETO)
+      l.push([corpo.arquivo]);
+    return l;
+  }
+  function bytesDe(b64){
+    var bin = atob(String(b64 || "").replace(/^data:[^,]*,/, "")), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  // devolve o corpo com {storage: ref} no lugar de cada base64; null = upload desligado (vai tudo ao SR)
+  function subirAnexos(corpo){
+    var itens = [];
+    listasDeAnexos(corpo).forEach(function(l){ l.forEach(function(a){ if (a && typeof a.base64 === "string" && a.base64) itens.push(a); }); });
+    if (!itens.length) return Promise.resolve(corpo);
+    var copia = JSON.parse(JSON.stringify(corpo)), alvo = [];
+    listasDeAnexos(copia).forEach(function(l){ l.forEach(function(a){ if (a && typeof a.base64 === "string" && a.base64) alvo.push(a); }); });
+    var i = 0;
+    function proximo(){
+      if (i >= alvo.length) return Promise.resolve(copia);
+      var a = alvo[i++], bytes = bytesDe(a.base64), tipo = a.tipo || "application/octet-stream";
+      return fetchOriginal(BASE + "upload", { method: "POST", credentials: "omit",
+        headers: cabecalhos({ "content-type": "text/plain;charset=utf-8" }),
+        body: JSON.stringify({ acao: corpo.acao, nome: a.nome || "arquivo", tipo: tipo, tamanho: bytes.length }) })
+        .then(function(r){
+          if (r.status === 409 || r.status === 404) return null;
+          return r.json().then(function(j){
+            if (!j || !j.ok || !j.url) throw new Error((j && (j.mensagem || j.erro)) || "upload");
+            return fetchOriginal(j.url, { method: "PUT", headers: { "content-type": tipo, "x-upsert": "false" }, body: bytes })
+              .then(function(p){ if (!p.ok) throw new Error("Falha ao enviar " + (a.nome || "arquivo")); delete a.base64; a.storage = j.ref; return proximo(); });
+          });
+        });
+    }
+    return proximo();
+  }
+
+  /* ---------- propostaArquivo: bytes -> o JSON do SR ---------- */
+  function paraJsonDoSr(r){
+    var tipoR = r.headers.get("content-type") || "";
+    if (/application\/json/.test(tipoR)) return r;
+    return r.arrayBuffer().then(function(buf){
+      var u = new Uint8Array(buf), s = "";
+      for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      var dec = function(h){ try{ return decodeURIComponent(r.headers.get(h) || ""); }catch(e){ return ""; } };
+      return new Response(JSON.stringify({ ok: true, nome: dec("x-arquivo-nome"), grupo: dec("x-arquivo-grupo"),
+        tipo: tipoR.split(";")[0] || "application/octet-stream", base64: btoa(s) }),
+        { status: 200, headers: { "content-type": "application/json" } });
+    });
+  }
+
   function pedirNovo(p){
     var corpo = p.corpo;
     var antes = (p.metodo === "POST" && COM_TURNSTILE[p.acao]) ? tokenTurnstile() : Promise.resolve("");
     return antes.then(function(t){
       if (t) corpo = Object.assign({}, corpo, { turnstile: t });
-      return fetchOriginal(p.url, p.metodo === "GET" ? { method: "GET", credentials: "omit" }
-        : { method: "POST", credentials: "omit", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify(corpo) });
+      if (p.metodo === "GET")
+        return fetchOriginal(p.url, { method: "GET", credentials: "omit", headers: cabecalhos() })
+          .then(function(r){ return (p.bruto && r.status === 200) ? paraJsonDoSr(r) : r; });
+      return subirAnexos(corpo).then(function(c){
+        if (c === null) return new Response(JSON.stringify({ ok: false, usarAntigo: true, motivo: "UPLOAD_DESLIGADO" }), { status: 409 });
+        return fetchOriginal(p.url, { method: "POST", credentials: "omit", headers: cabecalhos({ "content-type": "text/plain;charset=utf-8" }),
+          body: JSON.stringify(c) });
+      });
     });
   }
 

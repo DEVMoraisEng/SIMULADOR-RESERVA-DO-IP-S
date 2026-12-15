@@ -104,6 +104,7 @@
 </main>
 
 <script src="regras-tela.js?v=t1101"></script>
+<script src="arquivo-repetido.js?v=a1215"></script>
 <script>
 /* =====================================================================
  * COMPLETAR INFORMAÇÕES PARA VENDA (r66)
@@ -596,12 +597,17 @@ function arquivosDe(chave){
   Object.keys(g).forEach(function(k){ (g[k]||[]).forEach(function(f){ out.push(f); }); });
   return out;
 }
+/* 15/12/2026: nome do documento na tela (o "comprovante de endereço" pode repetir entre pessoas) */
+function comRotulo(l){
+  return l.map(function(x){ var el=document.getElementById('doc-'+x.chave); return {rotulo:(el&&el.dataset.nome)||x.chave, arquivo:x.arquivo}; });
+}
 function todosArquivos(){
   var out=[]; Object.keys(ARQ).forEach(function(ch){ arquivosDe(ch).forEach(function(f){ out.push({chave:ch, arquivo:f}); }); });
   return out;
 }
 function resumoAnexos(){
   var l=todosArquivos(), total=l.reduce(function(a,x){ return a+x.arquivo.size; },0);
+  try{ ArquivoRepetido.preparar(comRotulo(l)); }catch(e){}   /* 15/12: confere repetidos em segundo plano */
   document.getElementById('resumoAnexos').innerHTML = l.length
     ? l.length+' arquivo(s) · '+(total/1048576).toFixed(1)+' MB'+(total>LIMITE?' <b style="color:#8A2E17">— acima do limite de 20 MB</b>':'')
     : 'Nenhum arquivo escolhido ainda.';
@@ -709,6 +715,12 @@ function enviar(){
   var lista=todosArquivos();
   var total=lista.reduce(function(a,x){ return a+x.arquivo.size; },0);
   if(total>LIMITE) return erro('Os arquivos somam mais de 20 MB. Reduza ou comprima os arquivos e tente de novo.');
+  /* 15/12/2026 (Morais): o mesmo arquivo não entra duas vezes (só o comprovante de endereço pode repetir entre pessoas) */
+  if(window.ArquivoRepetido){
+    var rep=ArquivoRepetido.agora(comRotulo(lista.filter(function(x){ return !(x.chave==='endConjuge' && cbEnd && cbEnd.checked); })));
+    if(!rep.pronto) return erro('Conferindo se algum arquivo foi colocado duas vezes… clique de novo em <b>Enviar</b>.');
+    if(rep.problemas.length) return erro(ArquivoRepetido.mensagem(rep.problemas));
+  }
   /* 01/11 (#154) — envio em partes: o servidor grava o que veio e devolve o que falta (faltam).
      Só nome e CPF preenchidos precisam estar certos (conferidos acima). */
   var pd=pendencias(), faltaTela=pd.docs.concat(pd.campos);

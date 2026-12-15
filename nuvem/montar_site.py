@@ -33,7 +33,7 @@ PUBLICO_SIMULADOR = (
     "index.html", "tabela.html", "simulador.html", "enviado.html", "proposta.html", "completar.html",
     "completar-venda.html", "visualizar.html",
     "fluxo-calc.js", "fluxo-bloco.js", "diluir-ui.js", "regras-tela.js", "seletor-mapa.js", "planilha-fluxo.js",
-    "polling.js", "base-offline.js", "reserva-api.js",
+    "polling.js", "base-offline.js", "reserva-api.js", "arquivo-repetido.js",
     "unidades.json", "base/base_offline.csv",
     "assets/CONDOMINIO_VENDAS.svg", "assets/mapa-fundo.jpg", "assets/logo-ipes.jpg", "assets/logo-ipes-arvore.jpg",
     "assets/logo-morais.png",

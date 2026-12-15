@@ -888,6 +888,7 @@
 
 <script src="base-offline.js?v=r97a"></script>
 <script src="regras-tela.js?v=t1101"></script>
+<script src="arquivo-repetido.js?v=a1215"></script>
 <script src="diluir-ui.js"></script>
 <!-- 14/11/2026 (dono) — lista de unidades abre com o mapinha ao lado -->
 <script src="seletor-mapa.js?v=s1114"></script>
@@ -2565,6 +2566,7 @@
   }
   function resumoAnexos(){
     var lista=arquivosAnexados();
+    try{ ArquivoRepetido.preparar(lista); }catch(e){}   /* 15/12: confere repetidos em segundo plano */
     var total=lista.reduce(function(a,x){return a+x.arquivo.size;},0);
     var el=document.getElementById('anexoResumo');
     if(!lista.length){ el.textContent='Nenhum arquivo selecionado ainda.'; el.style.color=''; try{ marcarGrandes(); }catch(e){} return; }
@@ -3104,6 +3106,12 @@
       if(dgK.length){ try{ marcarGrandes(); }catch(e){}
         var g1=document.querySelector('.aviso-grande'); if(g1) g1.scrollIntoView({block:'center'});
         return erro('Documento acima de 20 MB somando os arquivos: '+dgK.map(function(k){ return '<b>'+esc_(k)+'</b> ('+mbTxt(dgE[k])+')'; }).join('; ')+'. Tire ou comprima algum arquivo dessa linha.'); }
+      /* 15/12/2026 (Morais): o mesmo arquivo não entra duas vezes (só o comprovante de endereço pode repetir entre pessoas) */
+      if(window.ArquivoRepetido){
+        var rep=ArquivoRepetido.agora(lista);
+        if(!rep.pronto) return erro('Conferindo se algum arquivo foi colocado duas vezes… clique de novo em <b>Próximo</b>.');
+        if(rep.problemas.length) return erro(ArquivoRepetido.mensagem(rep.problemas));
+      }
       /* r46 — os documentos pedidos para ESTE cliente precisam vir anexados.
          Sem todos em mãos, o corretor marca a caixa e a proposta segue; o
          que faltar é juntado depois na página do Notion. */

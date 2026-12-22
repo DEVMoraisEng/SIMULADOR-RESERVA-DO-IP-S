@@ -44,6 +44,9 @@
   var MEMORIA_MS = 5 * 60 * 1000;
   var fetchOriginal = window.fetch.bind(window);
 
+  /* 22/12/2026: dentro do portal (portal.) a Cloudflare só deixa passar com o login; sem ele o pedido morria em
+     "Failed to fetch" e, num POST, a tela não tinha volta. No endereço público (mapas.) segue sem cookie nenhum. */
+  function credencial(){ return /^portal\./i.test(location.hostname || "") ? "same-origin" : "omit"; }
   function hostNovo(){ return /(^|\.)moraisengenhariaeconstrucao\.com$/i.test(location.hostname || ""); }
 
   /* ---------- memória "esta ação está no antigo" ---------- */
@@ -147,7 +150,7 @@
     function proximo(){
       if (i >= alvo.length) return Promise.resolve(copia);
       var a = alvo[i++], bytes = bytesDe(a.base64), tipo = a.tipo || "application/octet-stream";
-      return fetchOriginal(BASE + "upload", { method: "POST", credentials: "omit",
+      return fetchOriginal(BASE + "upload", { method: "POST", credentials: credencial(),
         headers: cabecalhos({ "content-type": "text/plain;charset=utf-8" }),
         body: JSON.stringify({ acao: corpo.acao, nome: a.nome || "arquivo", tipo: tipo, tamanho: bytes.length }) })
         .then(function(r){
@@ -182,11 +185,11 @@
     return antes.then(function(t){
       if (t) corpo = Object.assign({}, corpo, { turnstile: t });
       if (p.metodo === "GET")
-        return fetchOriginal(p.url, { method: "GET", credentials: "omit", headers: cabecalhos() })
+        return fetchOriginal(p.url, { method: "GET", credentials: credencial(), headers: cabecalhos() })
           .then(function(r){ return (p.bruto && r.status === 200) ? paraJsonDoSr(r) : r; });
       return subirAnexos(corpo).then(function(c){
         if (c === null) return new Response(JSON.stringify({ ok: false, usarAntigo: true, motivo: "UPLOAD_DESLIGADO" }), { status: 409 });
-        return fetchOriginal(p.url, { method: "POST", credentials: "omit", headers: cabecalhos({ "content-type": "text/plain;charset=utf-8" }),
+        return fetchOriginal(p.url, { method: "POST", credentials: credencial(), headers: cabecalhos({ "content-type": "text/plain;charset=utf-8" }),
           body: JSON.stringify(c) });
       });
     });

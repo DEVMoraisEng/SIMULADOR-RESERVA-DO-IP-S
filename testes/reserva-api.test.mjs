@@ -16,6 +16,7 @@ function mundo(host, api, opcoes = {}) {
     if (url.startsWith("/api/publico/reserva/")) {
       pedidos.push("API " + metodo + " " + url);
       cabs.push(init.headers || {});
+      (opcoes.credenciais = opcoes.credenciais || []).push(init.credentials);
       const r = api(url, init);
       if (r === "rede") throw new TypeError("Failed to fetch");
       if (r.bruto) return new Response(r.bruto, { status: 200, headers: r.cab });
@@ -151,4 +152,13 @@ test("lerDocumento: a resposta (API nova ou Apps Script) chega com o órgão já
   const j = await (await w.f(...post("lerDocumento", { tipo: "RG" }))).json();
   assert.equal(j.campos.rg, "1234567 PC/GO");
   assert.equal(j.campos.nome, "FULANA DE TESTE");
+});
+
+test("dentro do portal o pedido leva o login da Cloudflare; no endereço público, nenhum cookie", async () => {
+  for (const [host, esperado] of [["portal.moraisengenhariaeconstrucao.com", "same-origin"], ["mapas.moraisengenhariaeconstrucao.com", "omit"]]) {
+    const w = mundo(host, (u) => u.endsWith("/upload") ? { status: 200, corpo: { ok: true, url: "https://storage.exemplo/x", ref: "r" } } : novo());
+    await w.f(SR + "?acao=unidades");
+    await w.f(...post("anexarProposta", { pageId: "p", anexos: [{ nome: "a.pdf", tipo: "application/pdf", base64: "QUJD" }] }));
+    assert.deepEqual(w.opcoes.credenciais, [esperado, esperado, esperado], host);
+  }
 });

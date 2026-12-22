@@ -207,6 +207,69 @@
     });
   }
 
-  window.fetch = fetchReserva;
-  window.ReservaApi = { lerPedido: lerPedido, hostNovo: hostNovo, fetchOriginal: fetchOriginal };
+  /* ---------- 22/12/2026 (dono): órgão emissor do RG sempre como sigla/UF ----------
+   * A leitura do RG devolvia o órgão por extenso e sem as letras acentuadas ("POLCIA CIVIL DE GOIS - SIH": o SR tira
+   * o que não é A-Z). O contrato e a conferência precisam de "PC/GO". Aqui o órgão vira sigla/UF na resposta do
+   * lerDocumento, venha ela da API nova ou do Apps Script. Aceita o nome com acento, sem acento ou sem a letra. */
+  var UFS = [["MATO GROSSO DO SUL", "MS"], ["RIO GRANDE DO NORTE", "RN"], ["RIO GRANDE DO SUL", "RS"], ["DISTRITO FEDERAL", "DF"],
+    ["ESPÍRITO SANTO", "ES"], ["RIO DE JANEIRO", "RJ"], ["SANTA CATARINA", "SC"], ["MINAS GERAIS", "MG"], ["MATO GROSSO", "MT"],
+    ["PERNAMBUCO", "PE"], ["TOCANTINS", "TO"], ["MARANHÃO", "MA"], ["RONDÔNIA", "RO"], ["SÃO PAULO", "SP"], ["AMAZONAS", "AM"],
+    ["ALAGOAS", "AL"], ["PARAÍBA", "PB"], ["RORAIMA", "RR"], ["SERGIPE", "SE"], ["GOIÁS", "GO"], ["PARANÁ", "PR"], ["AMAPÁ", "AP"],
+    ["CEARÁ", "CE"], ["PIAUÍ", "PI"], ["BAHIA", "BA"], ["ACRE", "AC"], ["PARÁ", "PA"]];
+  var ORGAOS = [["SECRETARIA DE ESTADO DA SEGURANÇA PÚBLICA", "SSP"], ["SECRETARIA DA SEGURANÇA PÚBLICA", "SSP"],
+    ["SECRETARIA DE SEGURANÇA PÚBLICA", "SSP"], ["DEPARTAMENTO ESTADUAL DE TRÂNSITO", "DETRAN"], ["POLÍCIA CIVIL", "PC"],
+    ["POLÍCIA FEDERAL", "PF"], ["POLÍCIA MILITAR", "PM"], ["INSTITUTO DE IDENTIFICAÇÃO", "II"]];
+  var SIGLAS = ["SSP", "SESP", "SDS", "PC", "PF", "PM", "DETRAN", "IFP", "IGP", "II", "SJS", "SEJUSP", "DGPC", "MD", "MEX", "MAER", "MMA"];
+  // "GOIÁS" -> /GOI(?:A)?S/: a letra acentuada pode vir sem acento ou não vir
+  function frouxo(nome){
+    return nome.split("").map(function(ch){
+      var b = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (ch === " ") return "\\s+";
+      return b !== ch ? "(?:" + b + ")?" : ch;
+    }).join("");
+  }
+  var UF_RE = UFS.map(function(x){ return [new RegExp("(?:^|[^A-Z])(?:DE |DO |DA )?" + frouxo(x[0]) + "(?![A-Z])"), x[1]]; });
+  var ORG_RE = ORGAOS.map(function(x){ return [new RegExp(frouxo(x[0])), x[1]]; });
+  function semAcentoMaiusc(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); }
+  function orgaoCurto(texto){
+    var t = semAcentoMaiusc(texto);                 // com acento vira sem; a letra que já sumiu o regex frouxo aceita
+    if (!t) return "";
+    var org = "", uf = "";
+    ORG_RE.some(function(x){ if (x[0].test(t)) { org = x[1]; return true; } return false; });
+    UF_RE.some(function(x){ if (x[0].test(t)) { uf = x[1]; return true; } return false; });
+    if (!org) {
+      var m = /^([A-Z]{2,6})\b/.exec(semAcentoMaiusc(t));
+      if (m && SIGLAS.indexOf(m[1]) >= 0) org = m[1];
+    }
+    if (!uf) { var u = /(?:^|[^A-Z])([A-Z]{2})$/.exec(semAcentoMaiusc(t).replace(/[\s\-\/]+$/, "")); if (u && UFS.some(function(x){ return x[1] === u[1]; })) uf = u[1]; }
+    if (!org) return semAcentoMaiusc(t);            // não reconheci: fica como veio (sem acento, como o SR grava)
+    return org + (uf ? "/" + uf : "");
+  }
+  // "1234567 POLCIA CIVIL DE GOIS - SIH" -> "1234567 PC/GO"
+  function rgCurto(rg){
+    var s = String(rg || "").trim(), m = /^((?:RG\s*)?[0-9Xx][0-9Xx.\-]*)(?:\s+(.*))?$/.exec(s);
+    if (!m || !m[2]) return s;
+    var o = orgaoCurto(m[2]);
+    return o ? m[1] + " " + o : m[1];
+  }
+  function ajustarLeitura(r){
+    if (!r || typeof r.clone !== "function" || r.status !== 200) return Promise.resolve(r);
+    return r.clone().json().then(function(j){
+      if (!j || !j.campos || typeof j.campos.rg !== "string" || !j.campos.rg) return r;
+      var novo = rgCurto(j.campos.rg);
+      if (novo === j.campos.rg) return r;
+      j.campos.rg = novo;
+      return new Response(JSON.stringify(j), { status: 200, headers: { "content-type": "application/json" } });
+    }, function(){ return r; });
+  }
+  function acaoDoCorpo(init){
+    try { var c = init && typeof init.body === "string" ? JSON.parse(init.body) : null; return c && c.acao; } catch (e) { return ""; }
+  }
+  function fetchComLeitura(entrada, init){
+    var p = fetchReserva(entrada, init);
+    return acaoDoCorpo(init) === "lerDocumento" ? p.then(ajustarLeitura) : p;
+  }
+
+  window.fetch = fetchComLeitura;
+  window.ReservaApi = { lerPedido: lerPedido, hostNovo: hostNovo, fetchOriginal: fetchOriginal, orgaoCurto: orgaoCurto, rgCurto: rgCurto };
 })();

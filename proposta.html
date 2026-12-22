@@ -573,14 +573,20 @@
     <!-- r96f (21/10/26) — ORDEM: 1) financiamento · 2) valor para o sinal · 3) composição do fluxo
          · 4) prazo de parcelamento · 5) forma do sinal · 6) fluxo de pagamento · 7) diluição dos balões -->
     <div class="secao">1. Financiamento</div>
+    <!-- 22/12/2026 (dono) — sem a tela ou o PDF da CAIXA COM A PARCELA a pasta não sobe, com ou sem crédito aprovado.
+         Vale avaliação ou simulação, desde que a parcela apareça. -->
     <div class="linha">
-      <div class="campo" id="boxCredito"><label>Crédito aprovado (R$)<span class="obrig">*</span></label>
-        <!-- 14/11/2026 (dono) — o print da CAIXA é OPCIONAL: se vier, a IA lê e preenche; sem ele, o valor é digitado -->
-        <label class="anexo-aprov" for="printAprovacao">📎 Anexar o print da tela de aprovação da CAIXA (opcional — preenche sozinho)</label>
+      <div class="campo full" id="boxPrint"><label>Aprovação da CAIXA com o valor da parcela<span class="obrig">*</span></label>
+        <label class="anexo-aprov" for="printAprovacao">📎 Anexar o print ou PDF da CAIXA que mostre a parcela</label>
         <input type="file" id="printAprovacao" accept="image/*,application/pdf" onchange="aoAnexarAprovacao(this)">
         <div id="lst-aprovacao" class="lst"></div>
+        <label class="check" id="boxParcelaConferir" style="display:none"><input type="checkbox" id="parcelaConferir">
+          A parcela aparece neste arquivo e o sistema não leu: enviar para a equipe conferir</label></div>
+    </div>
+    <div class="linha">
+      <div class="campo" id="boxCredito"><label>Crédito aprovado (R$)<span class="obrig">*</span></label>
         <input type="text" name="creditoAprovado" inputmode="numeric" placeholder="0,00">
-        <span class="ajuda" id="ajudaCredito">Digite o <b>valor do crédito aprovado</b> pela CAIXA ou anexe o print para ele ser lido automaticamente.</span></div>
+        <span class="ajuda" id="ajudaCredito">Digite o <b>valor do crédito aprovado</b> pela CAIXA ou anexe acima o print para ele ser lido automaticamente.</span></div>
     </div>
     <!-- 28/10 — sem crédito aprovado: o cliente pode escrever quanto quer financiar (até 80% da avaliação);
          a CAIXA é simulada com compra/venda e avaliação = valor ÷ 0,8, para a parcela sair desse valor -->
@@ -1669,12 +1675,30 @@
   /* r96 (20/10/26) — CRÉDITO APROVADO SÓ PELO PRINT DA CAIXA. O print é lido
      (mesmo leitor dos documentos) e o "Valor Financiamento" entra no campo,
      que fica travado. O servidor só aceita o valor com a assinatura da leitura. */
-  var PAPROV={arquivos:[], assinatura:'', valor:0};
+  /* leitura: '' sem arquivo · lendo · ok (achou a parcela) · sem (leu e não achou) · falhou (a leitura não respondeu) */
+  var PAPROV={arquivos:[], assinatura:'', valor:0, prestacao:0, leitura:''};
+  var LEITURA_FORA={FALHA_LEITOR:1, LEITOR_DESLIGADO:1, LIMITE:1, ARQUIVO_GRANDE:1, SEM_VALOR:1};
   function limparAprovacao(){
-    PAPROV={arquivos:[], assinatura:'', valor:0, prestacao:0};
+    PAPROV={arquivos:[], assinatura:'', valor:0, prestacao:0, leitura:''};
+    var cf=document.getElementById('parcelaConferir'); if(cf) cf.checked=false;
+    mostrarConferir(false);
     var f=F(); if(f.creditoAprovado){ f.creditoAprovado.value=''; f.creditoAprovado.classList.remove('lido'); }
     if(f.parcelaFinanciamento && f.parcelaFinanciamento.classList.contains('lido')){ f.parcelaFinanciamento.value=''; f.parcelaFinanciamento.classList.remove('lido'); }
     var st=document.getElementById('lst-aprovacao'); if(st){ st.className='lst'; st.textContent=''; }
+  }
+  function mostrarConferir(s){ var b=document.getElementById('boxParcelaConferir'); if(b) b.style.display = s ? '' : 'none'; }
+  function erroDaAprovacao(){
+    if(!PAPROV.arquivos.length) return 'Anexe a <b>aprovação da CAIXA com o valor da parcela</b> (print ou PDF). Sem ela a pasta não sobe.';
+    if(PAPROV.leitura==='lendo') return 'Aguarde a leitura do arquivo da CAIXA terminar.';
+    if(PAPROV.leitura==='sem' && !document.getElementById('parcelaConferir').checked)
+      return 'Não achei o <b>valor da parcela</b> no arquivo da CAIXA. Anexe o print ou PDF em que a parcela aparece.';
+    return '';
+  }
+  /* vai nas observações, para a equipe saber que precisa abrir o arquivo */
+  function notaDaAprovacao(){
+    if(PAPROV.leitura==='sem') return 'CONFERIR APROVAÇÃO: o corretor diz que a parcela aparece no anexo e a leitura não achou.';
+    if(PAPROV.leitura==='falhou') return 'CONFERIR APROVAÇÃO: a leitura automática do anexo não respondeu.';
+    return '';
   }
   function aoAnexarAprovacao(input){
     var arqs=Array.prototype.slice.call(input.files||[]);
@@ -1682,38 +1706,47 @@
     PAPROV.arquivos=arqs;
     var st=document.getElementById('lst-aprovacao');
     if(!arqs.length){ montarFluxo(); return; }
-    st.className='lst lendo'; st.textContent='Lendo o print da aprovação…';
+    PAPROV.leitura='lendo';
+    st.className='lst lendo'; st.textContent='Lendo o arquivo da CAIXA…';
     prepararLeitura(arqs[0]).then(function(pre){
       if(!pre) throw {semLeitura:'Arquivo grande demais ou em formato que não dá para ler.'};
       return apiPost({acao:'lerDocumento', tipo:'APROVACAO_CAIXA', quem:'proponente', arquivo:pre});
     }).then(function(r){
       if(PAPROV.arquivos[0]!==arqs[0]) return;   // trocou o arquivo no meio da leitura
-      var c=(r&&r.campos)||{}, v=Number(c.valorNumero)||0;
-      if(r && r.ok && r.lido && r.assinatura && v>0){
+      var c=(r&&r.campos)||{}, v=Number(c.valorNumero)||0, pr=moeda(c.prestacao);
+      var comCred=F().creditoAprovadoCaixa.value==='SIM';
+      PAPROV.leitura = pr>0 ? 'ok' : (!r || !r.ok || LEITURA_FORA[r.motivo]) ? 'falhou' : 'sem';
+      PAPROV.prestacao=pr;
+      mostrarConferir(PAPROV.leitura==='sem');
+      /* o valor do crédito e a parcela só entram nos campos de quem já tem crédito aprovado */
+      if(comCred && r && r.ok && r.lido && r.assinatura && v>0){
         PAPROV.valor=v; PAPROV.assinatura=r.assinatura;
         var f=F();
         f.creditoAprovado.value=v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
         f.creditoAprovado.classList.add('lido');
         /* r96k — a Prestação do print vai para a parcela do financiamento */
-        var pr=moeda(c.prestacao);
-        PAPROV.prestacao=pr;
         if(pr>0 && f.parcelaFinanciamento){
           f.parcelaFinanciamento.value=pr.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
           f.parcelaFinanciamento.classList.add('lido');
         }
+      }
+      if(PAPROV.leitura==='ok'){
         st.className='lst ok';
-        st.innerHTML='✓ Print lido — Valor Financiamento <b>'+brl(v)+'</b>'+(pr>0?' · Prestação <b>'+brl(pr)+'</b>':'')+
-          (c.cliente?' · '+esc_(c.cliente):'')+(c.resultado?' · '+esc_(c.resultado):'')+'. Confira com o print.';
+        st.innerHTML='✓ Parcela encontrada: <b>'+brl(pr)+'</b>'+(v>0?' · Valor Financiamento <b>'+brl(v)+'</b>':'')+
+          (c.cliente?' · '+esc_(c.cliente):'')+(c.resultado?' · '+esc_(c.resultado):'')+'. Confira com o arquivo.';
+      } else if(PAPROV.leitura==='sem'){
+        st.className='lst err';
+        st.innerHTML='Não achei o <b>valor da parcela</b> neste arquivo. Anexe o print ou PDF da CAIXA em que a parcela aparece.';
       } else {
         st.className='lst err';
-        st.innerHTML='Não consegui ler o <b>Valor Financiamento</b> neste arquivo. Digite o valor do crédito aprovado ou anexe um print nítido '+
-          'da tela de aprovação da CAIXA, com o campo "Valor Financiamento" à mostra.';
+        st.innerHTML='A leitura automática não funcionou agora. Pode seguir: a equipe confere o arquivo.';
       }
       montarFluxo();
     }).catch(function(e){
       if(PAPROV.arquivos[0]!==arqs[0]) return;
+      PAPROV.leitura='falhou';
       st.className='lst err';
-      st.innerHTML=(e&&e.semLeitura?e.semLeitura+' ':'A leitura do print não respondeu agora. ')+'Tente anexar de novo ou digite o valor do crédito aprovado.';
+      st.innerHTML=(e&&e.semLeitura?e.semLeitura+' ':'A leitura automática não respondeu agora. ')+'Pode seguir: a equipe confere o arquivo.';
       montarFluxo();
     });
   }
@@ -1732,7 +1765,13 @@
       bs.style.display = com ? '' : 'none';
       if(!com) F().subsidio.value='';
     }
-    if(!com){ limparAprovacao(); var pa=document.getElementById('printAprovacao'); if(pa) pa.value=''; }
+    if(!com){
+      var fc=F(); PAPROV.assinatura=''; PAPROV.valor=0;
+      if(fc.creditoAprovado){ fc.creditoAprovado.value=''; fc.creditoAprovado.classList.remove('lido'); }
+      if(fc.parcelaFinanciamento && fc.parcelaFinanciamento.classList.contains('lido')){ fc.parcelaFinanciamento.value=''; fc.parcelaFinanciamento.classList.remove('lido'); }
+    } else if(PAPROV.arquivos.length && !PAPROV.assinatura && PAPROV.leitura!=='lendo'){
+      aoAnexarAprovacao(document.getElementById('printAprovacao'));   // passou para SIM: lê de novo para preencher o crédito
+    }
     verCorresp();
     posicionarMaisComp();   // 14/11 — com crédito, "Mais de um comprador" acima da renda
     if(F().maisDeUmComprador && F().maisDeUmComprador.checked) montarDependentes();   // asterisco do comprador
@@ -2499,7 +2538,7 @@
     (raiz||document).querySelectorAll('input[type=file]').forEach(function(el){
       if(el.dataset.naCk) return;
       if(el.id==='ax-docCreci' || el.id==='ax5-creci' || el.id==='ax-outros') return;      // opcionais
-      if(el.id==='printAprovacao') return;   // 14/11 — o print da aprovação da CAIXA é opcional (sem "não anexar agora")
+      if(el.id==='printAprovacao') return;   // 22/12 — a aprovação da CAIXA é obrigatória (sem "não anexar agora")
       if(el.closest('#campos-proponente,#campos-conjuge')) return;                         // já têm "Não anexar agora" na lista
       el.dataset.naCk='1';
       var k=chaveNaoAnexar(el);
@@ -2520,8 +2559,7 @@
   function arquivosAnexados(){
     var out=[];
     /* r96 — print da tela de aprovação da CAIXA (crédito aprovado) */
-    if(F().creditoAprovadoCaixa.value==='SIM')
-      PAPROV.arquivos.forEach(function(a){ out.push({rotulo:'Print da aprovação da CAIXA', arquivo:a}); });
+    PAPROV.arquivos.forEach(function(a){ out.push({rotulo:'Print da aprovação da CAIXA', arquivo:a}); });
     /* r66 — o que foi anexado na página 1 (proponente / cônjuge) entra junto */
     ['proponente','conjuge','endereco'].forEach(function(q){
       if(q==='conjuge' && document.getElementById('boxConjuge').style.display==='none') return;
@@ -3022,6 +3060,8 @@
           }
         }
       }
+      var eAp=erroDaAprovacao();
+      if(eAp) return erro(eAp, document.getElementById('printAprovacao'));
       if(f.creditoAprovadoCaixa.value==='NAO' && f.desejadoProp && f.desejadoProp.checked && !moeda(f.valorDesejado.value))
         return erro('Informe o <b>valor que o cliente deseja financiar</b> (ou desmarque a opção).', f.valorDesejado);
       if(f.creditoAprovadoCaixa.value==='SIM' && !moeda(f.creditoAprovado.value))
@@ -3549,7 +3589,7 @@
       imobiliaria:padrao(f.imobiliaria.value), email:String(f.email.value).trim().toLowerCase(),
       celularCorretor:dig(f.celularCorretor.value),   // 06/10
       cpfCorretor:(f.cpfCorretor ? fmtCpf(f.cpfCorretor.value) : ''),   // 07/10
-      observacoes:padrao(f.observacoes.value),
+      observacoes:[padrao(f.observacoes.value), notaDaAprovacao()].filter(Boolean).join(' | '),
       prazoEntrada:Number(prazoEscolhido())||0,
       primeiraParcela:primeiraResolvida(),   // r97f — mês da 1ª parcela pré-chaves (AAAA-MM)
       fiadorDispensado:!fiadorExigido(),   // 30/10/2026 — 24x sem pós-chaves

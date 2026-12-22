@@ -103,7 +103,7 @@
   </div>
 </main>
 
-<script src="regras-tela.js?v=t1101"></script>
+<script src="regras-tela.js?v=c1222"></script>
 <script src="arquivo-repetido.js?v=a1215"></script>
 <script>
 /* =====================================================================
@@ -699,6 +699,13 @@ function enviar(){
     if(!problema && /^(proponente|conjuge|comprador1|comprador2|fiador1|fiador2|conjugeFiador1|conjugeFiador2)$/.test(c.id) && !nomeCompleto(v))
       problema=['Informe o <b>nome completo</b> (nome e sobrenome): '+esc(c.rotulo)+'.', el];
     if(!problema && c.tipo==='cpf' && !cpfValido(v)) problema=['<b>CPF inválido</b>: '+esc(c.rotulo)+'. Confira os números.', el];
+    /* 22/12/2026 (Morais) — celular válido; o do proponente não pode ser o do corretor */
+    if(!problema && c.tipo==='tel' && !el.disabled && !el.readOnly){
+      var mT=RegrasTela.celularErro(v);
+      if(!mT && !/corretor|conjuge|comprador|fiador/i.test(c.id) && RegrasTela.mesmoCelular(v, (document.getElementById('f-celularCorretor')||{}).value || DADOS.celularCorretor))
+        mT='é igual ao celular do corretor. Informe o número do próprio cliente';
+      if(mT) problema=['<b>Celular inválido</b>: '+esc(c.rotulo)+' — '+mT+'.', el];
+    }
     campos[c.id]=v;
   });
   if(problema) return erro(problema[0], problema[1]);

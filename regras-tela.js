@@ -93,7 +93,31 @@ var RegrasTela = (function(){
     return !!e && e.indexOf('SOLTEIR') !== 0;
   }
 
-  return {preencherCep:preencherCep, nomeSemNumero:nomeSemNumero, emailsRepetidos:emailsRepetidos,
+  /* 22/12/2026 (Morais) — celular válido do Brasil: DDD que existe + 9 + 8 números, sem número inventado
+     (99999-9999). Devolve '' quando está certo ou o motivo do erro, pronto para a tela.
+     Vazio é erro próprio: quem chama decide se o campo é obrigatório. */
+  var DDDS = ' 11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 ' +
+             '61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99 ';
+  function soDigitos(v){ return String(v == null ? '' : v).replace(/\D/g, ''); }
+  function semPais(v){ var d = soDigitos(v); return (d.length === 12 || d.length === 13) && d.slice(0, 2) === '55' ? d.slice(2) : d; }
+  function celularErro(v){
+    var d = semPais(v);
+    if(!d) return 'informe o número com DDD';
+    if(d.length >= 2 && DDDS.indexOf(' ' + d.slice(0, 2) + ' ') < 0) return 'o DDD ' + d.slice(0, 2) + ' não existe';
+    if(d.length === 10) return 'faltou um número — celular tem DDD + 9 números, começando com 9';
+    if(d.length !== 11) return 'o número está incompleto — use DDD + 9 números';
+    if(d.charAt(2) !== '9') return 'celular começa com 9 depois do DDD (sem o +55)';
+    if(/^(\d)\1{7}$/.test(d.slice(3))) return 'esse número não existe';
+    return '';
+  }
+  /* mesmo celular? ignora máscara, +55 e o 9 que faltou (DDD + 8 finais). Vazio ou curto nunca é igual. */
+  function mesmoCelular(a, b){
+    var x = semPais(a), y = semPais(b);
+    if(x.length < 10 || y.length < 10) return false;
+    return x.slice(0, 2) === y.slice(0, 2) && x.slice(-8) === y.slice(-8);
+  }
+
+  return {celularErro:celularErro, mesmoCelular:mesmoCelular, preencherCep:preencherCep, nomeSemNumero:nomeSemNumero, emailsRepetidos:emailsRepetidos,
           fiadoresObrigatorios:fiadoresObrigatorios, unidadeDoLink:unidadeDoLink, certidaoExigida:certidaoExigida,
           depoisDoEnvio:depoisDoEnvio};
 })();

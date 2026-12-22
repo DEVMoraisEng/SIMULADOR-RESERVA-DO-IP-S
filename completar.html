@@ -234,7 +234,7 @@
 <script src="fluxo-calc.js?v=r98"></script>
 <script src="fluxo-bloco.js"></script>
 <script src="diluir-ui.js"></script>
-<script src="regras-tela.js?v=t1101"></script>
+<script src="regras-tela.js?v=c1222"></script>
 <script>
 /* =====================================================================
  * COMPLETAR PROPOSTA (r49)
@@ -932,6 +932,7 @@ function lkErro(){
             : ' (escolha o estado civil de novo).');
       }
       if(p.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return 'E-mail do comprador '+esc(nm)+' inválido.';
+      if(p.celular && RegrasTela.celularErro(p.celular)) return '<b>Celular do comprador '+esc(nm)+'</b> inválido: '+RegrasTela.celularErro(p.celular)+'.';   // 22/12
     } else if(dig(p.cpf) && dig(p.cpf).length!==11){
       return 'O <b>CPF do dependente</b> '+esc(nm)+' está incompleto — corrija ou deixe em branco.';
     }
@@ -1563,6 +1564,22 @@ function enviar(){
       av.style.display='block'; av.className='aviso erro';
       av.innerHTML='Informe o <b>nome completo</b> do '+nomes[ni][1]+' (nome e sobrenome).';
       el.focus(); return;
+    }
+  }
+  /* 22/12/2026 (Morais) — celular preenchido tem que ser válido, e o do proponente não pode ser o do corretor */
+  var cels=[['celular','do proponente'],['celularConjuge','do cônjuge'],['celularCorretor','do corretor']];
+  for(var ci=0; ci<cels.length; ci++){
+    var elC=document.getElementById('c-'+cels[ci][0]);
+    if(!elC || !String(elC.value||'').trim() || elC.disabled || elC.readOnly) continue;
+    if(cels[ci][0]==='celularConjuge' && !elC.offsetParent) continue;   // solteiro: campo escondido
+    var mC=RegrasTela.celularErro(elC.value);
+    if(!mC && cels[ci][0]==='celular' && RegrasTela.mesmoCelular(elC.value, (document.getElementById('c-celularCorretor')||{}).value || DADOS.celularCorretor))
+      mC='é igual ao celular do corretor. Informe o número do próprio cliente';
+    if(mC){
+      mostrarAba('pessoal');
+      av.style.display='block'; av.className='aviso erro';
+      av.innerHTML='<b>Celular '+cels[ci][1]+'</b> inválido: '+mC+'.';
+      elC.focus(); return;
     }
   }
   var lista=arquivos();

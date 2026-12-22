@@ -2,7 +2,7 @@
   {
     "unidade": "1",
     "tipo": "1",
-    "valorVenda": 550000,
+    "valorVenda": 530000,
     "avaliacao": 306000,
     "planta": "assets/plantas/decorado.jpg",
     "informacoes": "",
@@ -80,7 +80,7 @@
   {
     "unidade": "7",
     "tipo": "2",
-    "valorVenda": 325000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -93,7 +93,7 @@
   {
     "unidade": "8",
     "tipo": "2",
-    "valorVenda": 325000,
+    "valorVenda": 330000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -106,7 +106,7 @@
   {
     "unidade": "9",
     "tipo": "2",
-    "valorVenda": 320000,
+    "valorVenda": 325000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -119,7 +119,7 @@
   {
     "unidade": "10",
     "tipo": "2",
-    "valorVenda": 315000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -132,7 +132,7 @@
   {
     "unidade": "11",
     "tipo": "2",
-    "valorVenda": 310000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -236,7 +236,7 @@
   {
     "unidade": "19",
     "tipo": "3",
-    "valorVenda": 335000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -288,7 +288,7 @@
   {
     "unidade": "23",
     "tipo": "3",
-    "valorVenda": 330000,
+    "valorVenda": 325000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -301,7 +301,7 @@
   {
     "unidade": "24",
     "tipo": "3",
-    "valorVenda": 330000,
+    "valorVenda": 325000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -327,7 +327,7 @@
   {
     "unidade": "26",
     "tipo": "3",
-    "valorVenda": 325000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -340,7 +340,7 @@
   {
     "unidade": "27",
     "tipo": "3",
-    "valorVenda": 325000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -353,7 +353,7 @@
   {
     "unidade": "28",
     "tipo": "3",
-    "valorVenda": 325000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -366,7 +366,7 @@
   {
     "unidade": "29",
     "tipo": "3",
-    "valorVenda": 320000,
+    "valorVenda": 310000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-3.jpg",
     "informacoes": "",
@@ -470,7 +470,7 @@
   {
     "unidade": "37",
     "tipo": "4",
-    "valorVenda": 335000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-4.jpg",
     "informacoes": "",
@@ -483,7 +483,7 @@
   {
     "unidade": "38",
     "tipo": "4",
-    "valorVenda": 335000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-4.jpg",
     "informacoes": "",
@@ -509,7 +509,7 @@
   {
     "unidade": "40",
     "tipo": "2",
-    "valorVenda": 305000,
+    "valorVenda": 330000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -587,7 +587,7 @@
   {
     "unidade": "46",
     "tipo": "2",
-    "valorVenda": 310000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -600,7 +600,7 @@
   {
     "unidade": "47",
     "tipo": "2",
-    "valorVenda": 315000,
+    "valorVenda": 320000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -613,7 +613,7 @@
   {
     "unidade": "48",
     "tipo": "2",
-    "valorVenda": 320000,
+    "valorVenda": 330000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -626,7 +626,7 @@
   {
     "unidade": "49",
     "tipo": "2",
-    "valorVenda": 325000,
+    "valorVenda": 330000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -639,7 +639,7 @@
   {
     "unidade": "50",
     "tipo": "2",
-    "valorVenda": 335000,
+    "valorVenda": 330000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-2.jpg",
     "informacoes": "",
@@ -665,7 +665,7 @@
   {
     "unidade": "52",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -678,7 +678,7 @@
   {
     "unidade": "53",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -691,7 +691,7 @@
   {
     "unidade": "54",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -704,7 +704,7 @@
   {
     "unidade": "55",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -717,7 +717,7 @@
   {
     "unidade": "56",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -730,7 +730,7 @@
   {
     "unidade": "57",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 340000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -743,7 +743,7 @@
   {
     "unidade": "58",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -756,7 +756,7 @@
   {
     "unidade": "59",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -769,7 +769,7 @@
   {
     "unidade": "60",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -782,7 +782,7 @@
   {
     "unidade": "61",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",
@@ -795,7 +795,7 @@
   {
     "unidade": "62",
     "tipo": "5",
-    "valorVenda": 345000,
+    "valorVenda": 335000,
     "avaliacao": 306000,
     "planta": "assets/plantas/tipo-5.jpg",
     "informacoes": "",

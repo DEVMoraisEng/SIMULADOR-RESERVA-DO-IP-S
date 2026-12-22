@@ -131,3 +131,24 @@ test("teste marcado (localStorage reservaTeste=1): os pedidos levam x-reserva-te
   await w2.f(SR + "?acao=unidades");
   assert.equal(w2.cabs[0]["x-reserva-teste"], undefined);
 });
+
+/* 22/12/2026 (dono): órgão emissor do RG como sigla/UF ("aqui num deveria ser PC GO?") */
+test("rgCurto: órgão por extenso, sem acento ou sem a letra acentuada vira sigla/UF", () => {
+  const ctx = { window: { fetch: async () => new Response("{}") }, location: { hostname: "x" }, document: { querySelector: () => null },
+    sessionStorage: { getItem: () => null, setItem() {} }, localStorage: { getItem: () => null },
+    URL, URLSearchParams, Response, Promise, JSON, Date, Number, String, Object, Array, Uint8Array, atob, btoa };
+  vm.createContext(ctx); vm.runInContext(CODIGO, ctx);
+  const r = ctx.window.ReservaApi.rgCurto;
+  for (const [de, para] of [["1234567 POLCIA CIVIL DE GOIS - SIH", "1234567 PC/GO"], ["5724383 POLÍCIA CIVIL DE GOIÁS", "5724383 PC/GO"],
+    ["1234567 SSP/GO", "1234567 SSP/GO"], ["1234567 SSP GO", "1234567 SSP/GO"], ["999 DETRAN-GO", "999 DETRAN/GO"],
+    ["123 SECRETARIA DE SEGURANCA PUBLICA DO ESTADO DE SAO PAULO", "123 SSP/SP"], ["777 SECRETARIA DA SEGURANA PBLICA - MATO GROSSO DO SUL", "777 SSP/MS"],
+    ["5724383", "5724383"], ["1 XYZ ORGAO", "1 XYZ ORGAO"]]) assert.equal(r(de), para, de);
+});
+
+test("lerDocumento: a resposta (API nova ou Apps Script) chega com o órgão já curto; as outras ações não mudam", async () => {
+  const lida = { ok: true, lido: true, campos: { nome: "FULANA DE TESTE", rg: "1234567 POLCIA CIVIL DE GOIS - SIH" } };
+  const w = mundo("mapas.moraisengenhariaeconstrucao.com", () => ({ status: 200, corpo: lida }));
+  const j = await (await w.f(...post("lerDocumento", { tipo: "RG" }))).json();
+  assert.equal(j.campos.rg, "1234567 PC/GO");
+  assert.equal(j.campos.nome, "FULANA DE TESTE");
+});

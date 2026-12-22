@@ -169,3 +169,23 @@ test("depois do envio: itens de pessoas diferentes nunca se juntam", () => {
   assert.deepEqual(puro(R.depoisDoEnvio(["Data de nascimento"], ["Proponente: Data de nascimento"], [])).falta,
     ["Data de nascimento", "Proponente: Data de nascimento"]);
 });
+
+/* ---- 22/12/2026: celular válido e diferente do corretor ---- */
+test("celular: só número válido do Brasil", () => {
+  for (const ok of ["62996530033", "(62) 99653-0033", "+55 62 99653-0033", "65996436017", "(55) 99912-3456"]) assert.equal(R.celularErro(ok), "", ok);
+  for (const ruim of ["", null, "3175159894", "6291887022", "6299653003", "62896530033", "20996530033", "62999999999", "55629965300"])
+    assert.notEqual(R.celularErro(ruim), "", String(ruim));
+});
+
+test("celular do proponente igual ao do corretor", () => {
+  assert.equal(R.mesmoCelular("(62) 99126-5315", "62991265315"), true);
+  assert.equal(R.mesmoCelular("+55 62 99865-8492", "62 9865-8492"), true);
+  assert.equal(R.mesmoCelular("62992132934", "62991232934"), false);
+  assert.equal(R.mesmoCelular("61991265315", "62991265315"), false);
+  assert.equal(R.mesmoCelular("", ""), false);
+});
+
+test("telas usam a regra do celular", () => {
+  for (const t of ["proposta.html", "completar.html", "completar-venda.html"]) assert.match(html(t), /RegrasTela\.mesmoCelular\(/, t);
+  for (const t of ["proposta.html", "completar.html", "completar-venda.html", "simulador.html"]) assert.match(html(t), /RegrasTela\.celularErro\(/, t);
+});

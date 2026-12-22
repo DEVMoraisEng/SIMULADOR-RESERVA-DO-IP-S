@@ -416,6 +416,7 @@
   </p>
 </main>
 
+<script src="regras-tela.js?v=c1222"></script>
 <script src="polling.js?v=c0111"></script>
 <script src="fluxo-calc.js?v=r98"></script>
 <script src="fluxo-bloco.js"></script>
@@ -1061,8 +1062,9 @@
       return;
     }
     if(!produtosSelecionados.length){mostrarStatus('erro','Selecione ao menos uma linha de financiamento (passo 2).');return;}
-    if(e.target.celularCorretor && e.target.celularCorretor.value.replace(/\D/g,'').length<10){   // 06/10
-      mostrarStatus('erro','Informe o <b>celular do corretor</b> com DDD.');return;
+    var celErr=e.target.celularCorretor ? RegrasTela.celularErro(e.target.celularCorretor.value) : '';   // 06/10; 22/12: número válido
+    if(celErr){
+      mostrarStatus('erro','<b>Celular do corretor</b> inválido: '+celErr+'.');return;
     }
     if(!EST.pronto || parseMoeda(e.target.valorEntrada.value)<EST.sinal-0.005){
       mostrarStatus('erro','O <b>valor para o sinal</b> precisa ser de pelo menos R$ '+fmt(EST.sinal)+' — o sinal mínimo desta unidade (passo 2).');return;

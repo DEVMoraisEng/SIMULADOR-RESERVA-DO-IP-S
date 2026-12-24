@@ -1,8 +1,8 @@
 {
-  "decorado": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/f050b62f-8779-4a11-bc58-015e0df93bf5/CASA_DECORADO_%28opo_2%29.png",
-  "tipo-1": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/08c912f6-df75-46c1-a474-469f130f9363/CASA_TIPO_1_%28opo_2%29.png",
-  "tipo-2": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/b1da5cbe-4423-41d8-84b2-0ac1a47c3209/CASA_TIPO_2_%28opo_2%29.png",
-  "tipo-3": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/92f65428-1695-4e95-b158-9c28b1ceb540/CASA_TIPO_3_%28opo_2%29.png",
-  "tipo-4": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/2dfc352c-3310-4bd7-a141-c1265dc0c0ba/CASA_TIPO_4_%28opo_2%29.png",
-  "tipo-5": "https://prod-files-secure.s3.us-west-2.amazonaws.com/39028903-2a98-4a4f-900e-ff617b19a037/aaca7e53-0daa-4765-a7ae-60c6ad85eb11/CASA_TIPO_5_%28opo_2%29.png"
+  "decorado": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d3810fa07ecbb119e6a3f3/PLANTA/CASA DECORADO (opcao 2).png",
+  "tipo-1": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d381e4a6a5fc84cec231cf/PLANTA/CASA TIPO 1 (opcao 2).png",
+  "tipo-2": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d381ebaec7d85a76e5c6a1/PLANTA/CASA TIPO 2 (opcao 2).png",
+  "tipo-3": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d381329494e36f3bd98a57/PLANTA/CASA TIPO 3 (opcao 2).png",
+  "tipo-4": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d381d4a806ec07d715bfab/PLANTA/CASA TIPO 4 (opcao 2).png",
+  "tipo-5": "https://mgxjmqanrpomvqkzulbe.supabase.co/storage/v1/object/sign/anexos/3d8c5ab532d3800494c2cc0f184b4c03/3d8c5ab532d381efad4cc48a0df386bc/PLANTA/CASA TIPO 5 (opcao 2).png"
 }

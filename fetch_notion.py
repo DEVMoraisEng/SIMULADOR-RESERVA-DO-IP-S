@@ -1,125 +1,36 @@
 # -*- coding: utf-8 -*-
-"""Lê a base UNIDADES RESERVA DOS IPÊS no Notion e gera unidades.json.
-Leitura robusta: casa o nome da coluna sem depender de acento/caixa/espaço e
-aceita número, fórmula, rollup ou texto (por isso VALOR DE VENDA / AVALIAÇÃO
-funcionam mesmo se a coluna não for do tipo Número puro)."""
+"""Lê as unidades da Reserva dos Ipês no portal e gera unidades.json.
+
+23/12/2026: a lista vem do endereço público do portal (o mesmo que o simulador usa ao vivo), não mais do Notion direto:
+não precisa de senha nenhuma aqui. Se o portal não responder ou vier lista estranha, o arquivo publicado fica como está."""
 import os
 import re
 import json
-import unicodedata
+import time
 import requests
 
-TOKEN = os.environ["NOTION_TOKEN"]
-DB = os.environ["NOTION_DB_UNIDADES"]
-H = {"Authorization": f"Bearer {TOKEN}", "Notion-Version": "2022-06-28",
-     "Content-Type": "application/json"}
+URL = "https://mapas.moraisengenhariaeconstrucao.com/api/publico/reserva/unidades?acao=unidades&planta=1"
+# só o que as telas usam; observação e situação interna não vão para o arquivo público
+CAMPOS = ("unidade", "tipo", "valorVenda", "avaliacao", "planta", "informacoes", "decorado", "disponivel", "reservado",
+          "vendido", "vendidaCru")
 
 
-def _norm(s):
-    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
-    return " ".join(s.upper().split())
-
-
-def _find(pr, nome):
-    alvo = _norm(nome)
-    for k, v in pr.items():
-        if _norm(k) == alvo:
-            return v
-    return None
-
-
-def _val(prop):
-    if not prop:
-        return None
-    t = prop.get("type")
-    if t in ("rich_text", "title"):
-        return "".join(x.get("plain_text", "") for x in prop.get(t, []))
-    if t == "number":
-        return prop.get("number")
-    if t == "select":
-        return (prop.get("select") or {}).get("name", "")
-    if t == "status":
-        return (prop.get("status") or {}).get("name", "")
-    if t == "checkbox":
-        return prop.get("checkbox")
-    # multi_select FALTAVA: a coluna voltava None, o sel() caía no valor
-    # padrao "SIM" e unidade marcada como NAO no Notion saia disponivel.
-    if t == "multi_select":
-        return "|".join(x.get("name", "") for x in prop.get("multi_select") or [])
-    if t == "formula":
-        f = prop.get("formula", {})
-        return f.get("number", f.get("string", f.get("boolean")))
-    if t == "rollup":
-        r = prop.get("rollup", {})
-        if r.get("type") == "number":
-            return r.get("number")
-        arr = r.get("array", [])
-        return _val(arr[0]) if arr else None
-    if t == "files":
-        fs = prop.get("files") or []
-        if fs:
-            f = fs[0]
-            return (f.get("file") or f.get("external") or {}).get("url", "")
-    if t == "email":
-        return prop.get("email")
-    if t == "date":
-        return (prop.get("date") or {}).get("start")
-    return None
-
-
-def txt(pr, nome):
-    v = _val(_find(pr, nome))
-    return "" if v is None else v
-
-
-def num(pr, nome):
-    v = _val(_find(pr, nome))
-    if isinstance(v, bool):
-        return 0
-    if isinstance(v, (int, float)):
-        return v
-    if isinstance(v, str) and v.strip():
-        s = re.sub(r"[^\d,.\-]", "", v)
-        if "," in s and "." in s:
-            s = s.replace(".", "").replace(",", ".")
-        elif "," in s:
-            s = s.replace(",", ".")
+def ler_unidades():
+    erro = ""
+    for tentativa in range(3):
+        if tentativa:
+            time.sleep(10)
         try:
-            return float(s)
-        except ValueError:
-            return 0
-    return 0
-
-
-def sel(pr, nome, default=""):
-    return _norm(txt(pr, nome) or default)
-
-
-def sim_nao(pr, nome):
-    """True / False / None (coluna nao existe ou esta vazia).
-
-    Nao usar `valor or default`: um checkbox desmarcado vale False e cairia no
-    default, invertendo a resposta. Por isso a ausencia da coluna e tratada
-    separadamente de um NAO explicito.
-    """
-    prop = _find(pr, nome)
-    if prop is None:
-        return None
-    if prop.get("type") == "checkbox":
-        return bool(prop.get("checkbox"))
-    v = _val(prop)
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, (int, float)):
-        return v != 0
-    t = _norm(v or "")
-    if not t:
-        return None
-    if t in ("NAO", "FALSE", "N", "0"):
-        return False
-    if t in ("SIM", "TRUE", "S", "1"):
-        return True
-    return None
+            r = requests.get(URL, timeout=60, headers={"Cache-Control": "no-cache"})
+            r.raise_for_status()
+            d = r.json()
+            lista = d.get("unidades") if isinstance(d, dict) and d.get("ok") else None
+            if isinstance(lista, list) and len(lista) >= 10 and all(all(c in u for c in CAMPOS) for u in lista):
+                return [{c: u[c] for c in CAMPOS} for u in lista]
+            erro = "resposta fora do formato"
+        except (requests.RequestException, ValueError) as e:
+            erro = type(e).__name__
+    raise SystemExit(f"portal não entregou as unidades ({erro}): unidades.json fica como está")
 
 
 PASTA_PLANTAS = "assets/plantas"
@@ -251,42 +162,7 @@ def baixar_plantas(unidades):
 
 
 def main():
-    unidades, cursor = [], None
-    while True:
-        body = {"page_size": 100}
-        if cursor:
-            body["start_cursor"] = cursor
-        r = requests.post(f"https://api.notion.com/v1/databases/{DB}/query",
-                          headers=H, json=body, timeout=30)
-        r.raise_for_status()
-        data = r.json()
-        for row in data["results"]:
-            pr = row["properties"]
-            # VENDIDA tem tres estados: SIM, NAO e RESERVADA.
-            vend_cru = _norm(txt(pr, "VENDIDA") or "")
-            vendida = vend_cru == "SIM"
-            reservada = vend_cru in ("RESERVADA", "RESERVADO")
-            disp = sim_nao(pr, "DISPONIVEL")
-            unidades.append({
-                "unidade": txt(pr, "UNIDADE"),
-                "tipo": str(txt(pr, "TIPO") or ""),
-                "valorVenda": num(pr, "VALOR DE VENDA"),
-                "avaliacao": num(pr, "AVALIACAO"),
-                "planta": txt(pr, "PLANTA") or "",
-                "informacoes": txt(pr, "INFORMACOES") or "",
-                "decorado": sim_nao(pr, "DECORADO") is True,
-                # coluna ausente/vazia = disponivel; vendida sempre tira de
-                # disponivel, mesmo se esquecerem de trocar as duas colunas.
-                "disponivel": (True if disp is None else disp)
-                              and not vendida and not reservada,
-                "reservado": reservada,
-                "vendido": vendida,
-                "vendidaCru": vend_cru or "NAO",
-            })
-        if not data.get("has_more"):
-            break
-        cursor = data.get("next_cursor")
-
+    unidades = ler_unidades()
     baixar_plantas(unidades)
 
     def chave(u):

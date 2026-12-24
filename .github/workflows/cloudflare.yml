@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   # git push feito pelo robô do GitHub (GITHUB_TOKEN) NÃO dispara 'on: push': sem este bloco o site pararia de atualizar.
   workflow_run:
-    workflows: ["Atualizar unidades (Notion -> unidades.json)"]
+    workflows: ["Atualizar unidades (portal -> unidades.json)"]
     types: [completed]
     branches: [main]
 

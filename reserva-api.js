@@ -18,6 +18,10 @@
  * (o novo pode ter gravado); a tela vê o erro como hoje e usa a recuperação
  * dela (propostaPorEnvio). Leituras (GET) caem no Apps Script também em erro de rede.
  *
+ * 25/12/2026 (dono: "desligar o Apps Script"): no endereço novo NADA mais vai ao Apps Script. Os dados moram no banco;
+ * o Apps Script leria e gravaria no Notion, que hoje é só cópia. O que o portal não atender volta para a tela como
+ * erro ("tente de novo"), sem gravar em outro lugar.
+ *
  * TURNSTILE: se a página tiver <meta name="reserva-turnstile" content="SITEKEY">,
  * criar, criarProposta e lerDocumento levam o token. Sem a meta, nada é carregado.
  *
@@ -41,20 +45,12 @@
   var POSTS = { criar: 1, criarProposta: 1, anexarProposta: 1, finalizarProposta: 1, lerDocumento: 1,
                completarProposta: 1, completarVenda: 1, anexarVenda: 1 };
   var COM_TURNSTILE = { criar: 1, criarProposta: 1, lerDocumento: 1 };
-  var MEMORIA_MS = 5 * 60 * 1000;
   var fetchOriginal = window.fetch.bind(window);
 
   /* 22/12/2026: dentro do portal (portal.) a Cloudflare só deixa passar com o login; sem ele o pedido morria em
      "Failed to fetch" e, num POST, a tela não tinha volta. No endereço público (mapas.) segue sem cookie nenhum. */
   function credencial(){ return /^portal\./i.test(location.hostname || "") ? "same-origin" : "omit"; }
   function hostNovo(){ return /(^|\.)moraisengenhariaeconstrucao\.com$/i.test(location.hostname || ""); }
-
-  /* ---------- memória "esta ação está no antigo" ---------- */
-  function lembrarAntigo(acao){ try{ sessionStorage.setItem("reservaApi:" + acao, String(Date.now())); }catch(e){} }
-  function sabidamenteAntigo(acao){
-    try{ var t = Number(sessionStorage.getItem("reservaApi:" + acao)) || 0; return Date.now() - t < MEMORIA_MS; }
-    catch(e){ return false; }
-  }
 
   /* ---------- Turnstile (só com a meta) ---------- */
   var _ts = null;
@@ -115,6 +111,11 @@
       if (!j || j.usarAntigo !== true) return null;
       return { antigo: true, lembrar: j.motivo === "CHAVE_ANTIGO" || j.motivo === "CHAVE_INDISPONIVEL" };
     }).catch(function(){ return null; });
+  }
+
+  function foraDoAr(){
+    var m = "O sistema não respondeu agora. Espere um minuto e tente de novo.";
+    return new Response(JSON.stringify({ ok: false, erro: m, mensagem: m }), { status: 200, headers: { "content-type": "application/json" } });
   }
 
   function emTeste(){ try{ return localStorage.getItem("reservaTeste") === "1"; }catch(e){ return false; } }
@@ -197,16 +198,9 @@
 
   function fetchReserva(entrada, init){
     var p = hostNovo() ? lerPedido(entrada, init) : null;
-    if (!p || sabidamenteAntigo(p.acao)) return fetchOriginal(entrada, init);
+    if (!p) return fetchOriginal(entrada, init);
     return pedirNovo(p).then(function(r){
-      return ehUsarAntigo(r).then(function(u){
-        if (!u) return r;
-        if (u.lembrar) lembrarAntigo(p.acao);
-        return fetchOriginal(entrada, init);
-      });
-    }, function(erro){
-      if (p.metodo === "GET") return fetchOriginal(entrada, init);
-      throw erro;                                   // POST: o novo pode ter gravado; não repete no antigo
+      return ehUsarAntigo(r).then(function(u){ return u ? foraDoAr() : r; });
     });
   }
 

@@ -1,5 +1,5 @@
-/* reserva-api.js: as telas vão à API nova só no endereço novo, só nas ações portadas, e voltam ao Apps Script
-   quando a API responde USAR_ANTIGO (chave desligada) ou 404. Erro de rede num POST não repete no Apps Script.
+/* reserva-api.js: as telas vão à API nova só no endereço novo, só nas ações portadas. 25/12/2026: no endereço
+   novo nada volta ao Apps Script; o que a API não atende vira erro na tela (ok:false), e erro de rede continua erro.
    A conferência em navegador real (Chromium) está descrita no PR. Roda com: node --test testes/*.test.mjs */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -51,11 +51,14 @@ test("GitHub Pages e outros hosts: nada muda, vai direto ao Apps Script", async 
   }
 });
 
-test("chave desligada: tenta a API, volta ao Apps Script e lembra (o próximo vai direto)", async () => {
-  const w = mundo("mapas.moraisengenhariaeconstrucao.com", antigo);
-  assert.equal((await (await w.f(...post("criarProposta", { dados: {} }))).json()).de, "sr");
-  assert.equal((await (await w.f(...post("criarProposta", { dados: {} }))).json()).de, "sr");
-  assert.deepEqual(w.pedidos, ["API POST /api/publico/reserva/criarProposta", "SR POST ", "SR POST "]);
+test("API recusa (chave desligada ou 404): erro na tela, nunca o Apps Script", async () => {
+  for (const r of [antigo, () => ({ status: 404, corpo: { ok: false } })]) {
+    const w = mundo("mapas.moraisengenhariaeconstrucao.com", r);
+    const j = await (await w.f(...post("criarProposta", { dados: {} }))).json();
+    assert.equal(j.ok, false); assert.match(j.mensagem, /tente de novo/);
+    assert.equal((await (await w.f(SR + "?acao=status&id=" + "a".repeat(32))).json()).ok, false);
+    assert.ok(!w.pedidos.some((p) => p.startsWith("SR")));
+  }
 });
 
 test("chave ligada: ações portadas vão à API com o mesmo corpo; as outras seguem no Apps Script", async () => {
@@ -77,18 +80,11 @@ test("chave ligada: ações portadas vão à API com o mesmo corpo; as outras se
   assert.ok(w.pedidos.includes("API GET /api/publico/reserva/vendaCompletar?acao=vendaCompletar&p=1&t=2"));
 });
 
-test("404 da API (ex.: status de simulação antiga do Notion) volta ao Apps Script sem lembrar", async () => {
-  const w = mundo("mapas.moraisengenhariaeconstrucao.com", () => ({ status: 404, corpo: { ok: false } }));
-  assert.equal((await (await w.f(SR + "?acao=status&id=" + "a".repeat(32))).json()).de, "sr");
-  assert.equal((await (await w.f(SR + "?acao=status&id=" + "a".repeat(32))).json()).de, "sr");
-  assert.equal(w.pedidos.filter((p) => p.startsWith("API")).length, 2);
-});
-
-test("erro de rede: POST NÃO repete no Apps Script (o novo pode ter gravado); GET cai no Apps Script", async () => {
+test("erro de rede: vira erro na tela, sem repetir no Apps Script", async () => {
   const w = mundo("mapas.moraisengenhariaeconstrucao.com", () => "rede");
   await assert.rejects(() => w.f(...post("criar")));
-  assert.equal((await (await w.f(SR + "?acao=unidades")).json()).de, "sr");
-  assert.deepEqual(w.pedidos, ["API POST /api/publico/reserva/criar", "API GET /api/publico/reserva/unidades?acao=unidades", "SR GET ?acao=unidades"]);
+  await assert.rejects(() => w.f(SR + "?acao=unidades"));
+  assert.ok(!w.pedidos.some((p) => p.startsWith("SR")));
 });
 
 test("as 8 telas públicas carregam o reserva-api.js no <head>, sem async, antes dos scripts da página", () => {
@@ -101,7 +97,7 @@ test("as 8 telas públicas carregam o reserva-api.js no <head>, sem async, antes
   }
 });
 
-test("anexos: cada base64 sobe ao Storage antes e o pedido leva {storage: ref}; upload desligado = tudo ao SR", async () => {
+test("anexos: cada base64 sobe ao Storage antes e o pedido leva {storage: ref}; upload desligado = erro na tela", async () => {
   let corpo, n = 0;
   const w = mundo("mapas.moraisengenhariaeconstrucao.com", (u, init) => {
     if (u.endsWith("/upload")) return { status: 200, corpo: { ok: true, ref: "reserva-tmp/r" + (++n) + "/a.pdf", url: "https://storage.exemplo/s" + n } };
@@ -113,7 +109,7 @@ test("anexos: cada base64 sobe ao Storage antes e o pedido leva {storage: ref}; 
     { nome: "b.jpg", tipo: "image/jpeg", storage: "reserva-tmp/r2/a.pdf" }]);
   assert.equal(new TextDecoder().decode(w.opcoes.subidos[0]), "ola");
   const w2 = mundo("mapas.moraisengenhariaeconstrucao.com", (u) => (u.endsWith("/upload") ? antigo() : novo()));
-  assert.equal((await (await w2.f(...post("anexarProposta", { pageId: "p", idEnvio: "e", anexos }))).json()).de, "sr");
+  assert.equal((await (await w2.f(...post("anexarProposta", { pageId: "p", idEnvio: "e", anexos }))).json()).ok, false);
 });
 
 test("propostaArquivo: a API devolve os bytes e a tela recebe o mesmo JSON do SR", async () => {
